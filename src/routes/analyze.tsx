@@ -10,9 +10,10 @@ import { useAuth } from "@/lib/auth";
 import { parseAndAnalyze, SAMPLE_PGN, type AnalyzedMove, type MoveClass } from "@/lib/chess/pgn";
 import { reviewGame } from "@/lib/ai.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu } from "lucide-react";
+import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 
 export const Route = createFileRoute("/analyze")({ component: Analyze });
 
@@ -36,6 +37,10 @@ function Analyze() {
   const [review, setReview] = useState<string>("");
   const [activeIdx, setActiveIdx] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [refining, setRefining] = useState(false);
+  const [refineProgress, setRefineProgress] = useState<{ done: number; total: number; depth: number } | null>(null);
+
+  useEffect(() => () => disposeEngine(), []);
 
   const active: AnalyzedMove | undefined = result?.moves[activeIdx];
 
@@ -87,6 +92,35 @@ function Analyze() {
     f.text().then(setPgnText);
   }
 
+  async function refineWithStockfish() {
+    if (!result) return;
+    setRefining(true);
+    setRefineProgress({ done: 0, total: result.moves.length, depth: 12 });
+    try {
+      const sf = await getEngine();
+      const updated = [...result.moves];
+      let prevWhite = 0;
+      for (let i = 0; i < updated.length; i++) {
+        const m = updated[i];
+        const info = await sf.evaluate(m.fen, { depth: 12 });
+        const scoreWhite = info.scoreWhiteCp;
+        m.evalCp = scoreWhite;
+        const deltaWhite = scoreWhite - prevWhite;
+        m.evalDelta = m.color === "w" ? deltaWhite : -deltaWhite;
+        // Reclassify with engine deltas (in centipawns)
+        const d = m.evalDelta;
+        m.classification = d <= -300 ? "blunder" : d <= -150 ? "mistake" : d <= -50 ? "inaccuracy" : d >= 200 && (m.capture || m.check) ? "brilliant" : d >= 100 ? "great" : d >= 0 ? "best" : "book";
+        prevWhite = scoreWhite;
+        setRefineProgress({ done: i + 1, total: updated.length, depth: 12 });
+        setResult({ ...result, moves: [...updated] });
+      }
+      toast.success(lang === "id" ? "Engine selesai" : "Engine done");
+    } catch (e: any) {
+      toast.error(e?.message || "Engine error");
+    } finally { setRefining(false); }
+  }
+
+
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
@@ -114,9 +148,14 @@ function Analyze() {
               {result && (
                 <Button variant="outline" onClick={save}><Save className="size-4" /> {t("an_save")}</Button>
               )}
+              {result && (
+                <Button variant="outline" onClick={refineWithStockfish} disabled={refining}>
+                  {refining ? <><Loader2 className="size-4 animate-spin" /> Stockfish {refineProgress ? `${refineProgress.done}/${refineProgress.total}` : ""}</> : <><Cpu className="size-4" /> {lang === "id" ? "Refine dgn Stockfish" : "Refine with Stockfish"}</>}
+                </Button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {lang === "id" ? "Catatan: engine evaluasi saat ini adalah heuristik cepat (material + tempo). Integrasi Stockfish 18 WASM penuh datang di iterasi berikutnya." : "Note: current engine is a fast heuristic (material + tempo). Full Stockfish 18 WASM hookup coming next."}
+              {lang === "id" ? "Engine: heuristik cepat untuk pratinjau, atau Stockfish (single-thread WASM, depth 12) untuk evaluasi akurat dengan grafik real." : "Engine: fast heuristic preview, or Stockfish (single-thread WASM, depth 12) for accurate evaluation + real graph."}
             </p>
           </div>
 
