@@ -9,17 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TwinRouteImport } from './routes/twin'
 import { Route as StalkerRouteImport } from './routes/stalker'
 import { Route as PuzzlesRouteImport } from './routes/puzzles'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as ImportRouteImport } from './routes/import'
+import { Route as H2hRouteImport } from './routes/h2h'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 
+const TwinRoute = TwinRouteImport.update({
+  id: '/twin',
+  path: '/twin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StalkerRoute = StalkerRouteImport.update({
   id: '/stalker',
   path: '/stalker',
@@ -43,6 +50,11 @@ const PlayRoute = PlayRouteImport.update({
 const ImportRoute = ImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const H2hRoute = H2hRouteImport.update({
+  id: '/h2h',
+  path: '/h2h',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachRoute = CoachRouteImport.update({
@@ -76,11 +88,13 @@ export interface FileRoutesByFullPath {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
+  '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
 export interface FileRoutesByTo {
@@ -88,11 +102,13 @@ export interface FileRoutesByTo {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
+  '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
 export interface FileRoutesById {
@@ -101,11 +117,13 @@ export interface FileRoutesById {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
+  '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
 export interface FileRouteTypes {
@@ -115,11 +133,13 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/h2h'
     | '/import'
     | '/play'
     | '/profile'
     | '/puzzles'
     | '/stalker'
+    | '/twin'
     | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -127,11 +147,13 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/h2h'
     | '/import'
     | '/play'
     | '/profile'
     | '/puzzles'
     | '/stalker'
+    | '/twin'
     | '/u/$username'
   id:
     | '__root__'
@@ -139,11 +161,13 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/h2h'
     | '/import'
     | '/play'
     | '/profile'
     | '/puzzles'
     | '/stalker'
+    | '/twin'
     | '/u/$username'
   fileRoutesById: FileRoutesById
 }
@@ -152,16 +176,25 @@ export interface RootRouteChildren {
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
   CoachRoute: typeof CoachRoute
+  H2hRoute: typeof H2hRoute
   ImportRoute: typeof ImportRoute
   PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
   PuzzlesRoute: typeof PuzzlesRoute
   StalkerRoute: typeof StalkerRoute
+  TwinRoute: typeof TwinRoute
   UUsernameRoute: typeof UUsernameRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/twin': {
+      id: '/twin'
+      path: '/twin'
+      fullPath: '/twin'
+      preLoaderRoute: typeof TwinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stalker': {
       id: '/stalker'
       path: '/stalker'
@@ -195,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/import'
       preLoaderRoute: typeof ImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/h2h': {
+      id: '/h2h'
+      path: '/h2h'
+      fullPath: '/h2h'
+      preLoaderRoute: typeof H2hRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coach': {
@@ -240,11 +280,13 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
   CoachRoute: CoachRoute,
+  H2hRoute: H2hRoute,
   ImportRoute: ImportRoute,
   PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
   PuzzlesRoute: PuzzlesRoute,
   StalkerRoute: StalkerRoute,
+  TwinRoute: TwinRoute,
   UUsernameRoute: UUsernameRoute,
 }
 export const routeTree = rootRouteImport
