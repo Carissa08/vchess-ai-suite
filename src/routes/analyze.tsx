@@ -1,0 +1,203 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { AppShell } from "@/components/AppShell";
+import { ChessBoard } from "@/lib/chess/board";
+import { EvalChart } from "@/components/EvalChart";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { parseAndAnalyze, SAMPLE_PGN, type AnalyzedMove, type MoveClass } from "@/lib/chess/pgn";
+import { reviewGame } from "@/lib/ai.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+
+export const Route = createFileRoute("/analyze")({ component: Analyze });
+
+const CLASS_COLOR: Record<MoveClass, string> = {
+  brilliant: "text-[var(--cyan)]",
+  great: "text-[var(--cyan)]",
+  best: "text-[var(--success)]",
+  book: "text-muted-foreground",
+  inaccuracy: "text-[var(--warning)]",
+  mistake: "text-[var(--magenta)]",
+  blunder: "text-[var(--danger)]",
+};
+
+function Analyze() {
+  const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const reviewFn = useServerFn(reviewGame);
+  const [pgnText, setPgnText] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [result, setResult] = useState<ReturnType<typeof parseAndAnalyze> | null>(null);
+  const [review, setReview] = useState<string>("");
+  const [activeIdx, setActiveIdx] = useState(0);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const active: AnalyzedMove | undefined = result?.moves[activeIdx];
+
+  async function run() {
+    if (!pgnText.trim()) { toast.error(lang === "id" ? "PGN kosong" : "PGN is empty"); return; }
+    setAnalyzing(true);
+    setReview("");
+    try {
+      const parsed = parseAndAnalyze(pgnText);
+      setResult(parsed);
+      setActiveIdx(Math.max(0, parsed.moves.length - 1));
+      // ai review
+      const r = await reviewFn({
+        data: {
+          pgn: pgnText,
+          language: lang,
+          classifications: parsed.moves.slice(0, 100).map(m => ({
+            ply: m.ply, san: m.san, classification: m.classification, evalDelta: Math.round(m.evalDelta),
+          })),
+        },
+      });
+      setReview(r.review);
+    } catch (e: any) {
+      toast.error(e?.message || "Analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  async function save() {
+    if (!user) { toast.error(lang === "id" ? "Masuk dulu untuk menyimpan" : "Sign in to save"); return; }
+    if (!result) return;
+    const h = result.headers;
+    const { error } = await supabase.from("saved_games").insert({
+      user_id: user.id,
+      pgn: pgnText,
+      white: h.White || "?",
+      black: h.Black || "?",
+      result: result.result,
+      event: h.Event || null,
+      source: "analyzer",
+      analysis: { review, summary: countByClass(result.moves) },
+    });
+    if (error) toast.error(error.message); else toast.success(lang === "id" ? "Tersimpan ke library" : "Saved to library");
+  }
+
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; if (!f) return;
+    f.text().then(setPgnText);
+  }
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
+        <header>
+          <h1 className="text-3xl sm:text-4xl font-bold">{t("an_title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("an_sub")}</p>
+        </header>
+
+        <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6">
+          <div className="glass p-5 space-y-3">
+            <Textarea
+              value={pgnText}
+              onChange={(e) => setPgnText(e.target.value)}
+              rows={10}
+              placeholder={t("an_paste")}
+              className="font-mono text-xs bg-input/40"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={run} disabled={analyzing} className="bg-gradient-to-r from-[var(--cyan)] to-[var(--violet)] text-background border-0">
+                {analyzing ? <><Loader2 className="size-4 animate-spin" /> {t("an_running")}</> : <><Sparkles className="size-4" /> {t("an_run")}</>}
+              </Button>
+              <Button variant="outline" onClick={() => fileRef.current?.click()}><Upload className="size-4" /> {t("an_upload")}</Button>
+              <input ref={fileRef} type="file" accept=".pgn,text/plain" className="hidden" onChange={onFile} />
+              <Button variant="ghost" onClick={() => setPgnText(SAMPLE_PGN)}>{t("an_loadsample")}</Button>
+              {result && (
+                <Button variant="outline" onClick={save}><Save className="size-4" /> {t("an_save")}</Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {lang === "id" ? "Catatan: engine evaluasi saat ini adalah heuristik cepat (material + tempo). Integrasi Stockfish 18 WASM penuh datang di iterasi berikutnya." : "Note: current engine is a fast heuristic (material + tempo). Full Stockfish 18 WASM hookup coming next."}
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {result ? (
+              <>
+                <div className="glass p-4 grid md:grid-cols-[auto_1fr] gap-4 items-start">
+                  <div className="flex flex-col items-center gap-2">
+                    <ChessBoard fen={active?.fen} size={320} />
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      <Button variant="ghost" size="icon" onClick={() => setActiveIdx(i => Math.max(0, i - 1))}><ChevronLeft className="size-4" /></Button>
+                      <span>{activeIdx + 1} / {result.moves.length}</span>
+                      <Button variant="ghost" size="icon" onClick={() => setActiveIdx(i => Math.min(result.moves.length - 1, i + 1))}><ChevronRight className="size-4" /></Button>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("an_eval")}</div>
+                      <EvalChart moves={result.moves} activePly={active?.ply} onSelect={(p) => setActiveIdx(p - 1)} />
+                    </div>
+                    <SummaryBar moves={result.moves} />
+                  </div>
+                </div>
+
+                <div className="glass p-4">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{t("an_moves")}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1 max-h-64 overflow-auto font-mono text-xs">
+                    {result.moves.map((m, i) => (
+                      <button
+                        key={m.ply}
+                        onClick={() => setActiveIdx(i)}
+                        className={`text-left px-2 py-1 rounded hover:bg-secondary/60 ${i === activeIdx ? "bg-secondary" : ""}`}
+                      >
+                        <span className="text-muted-foreground">{Math.ceil(m.ply / 2)}{m.color === "w" ? "." : "…"}</span>{" "}
+                        <span className={CLASS_COLOR[m.classification]}>{m.san}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="glass p-5">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
+                    <Sparkles className="size-3 text-[var(--cyan)]" /> {t("an_review")}
+                  </div>
+                  {analyzing && !review ? (
+                    <div className="text-sm text-muted-foreground">{t("an_running")}</div>
+                  ) : review ? (
+                    <div className="prose prose-invert prose-sm max-w-none whitespace-pre-wrap text-sm leading-relaxed">{review}</div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground">{t("empty")}</div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="glass p-10 text-center text-muted-foreground">
+                {lang === "id" ? "Tempel PGN dan klik Jalankan Analisis untuk memulai." : "Paste a PGN and click Run Analysis to start."}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function countByClass(moves: AnalyzedMove[]) {
+  const out: Record<string, number> = {};
+  for (const m of moves) out[m.classification] = (out[m.classification] || 0) + 1;
+  return out;
+}
+
+function SummaryBar({ moves }: { moves: AnalyzedMove[] }) {
+  const counts = countByClass(moves);
+  const order: MoveClass[] = ["brilliant", "great", "best", "book", "inaccuracy", "mistake", "blunder"];
+  return (
+    <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+      {order.map((c) => (
+        <span key={c} className={`px-2 py-1 rounded-full border border-border bg-secondary/40 ${CLASS_COLOR[c]}`}>
+          {c} · {counts[c] || 0}
+        </span>
+      ))}
+    </div>
+  );
+}
