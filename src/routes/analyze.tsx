@@ -149,9 +149,14 @@ function Analyze() {
               {result && (
                 <Button variant="outline" onClick={save}><Save className="size-4" /> {t("an_save")}</Button>
               )}
+              {result && (
+                <Button variant="outline" onClick={refineWithStockfish} disabled={refining}>
+                  {refining ? <><Loader2 className="size-4 animate-spin" /> Stockfish {refineProgress ? `${refineProgress.done}/${refineProgress.total}` : ""}</> : <><Cpu className="size-4" /> {lang === "id" ? "Refine dgn Stockfish" : "Refine with Stockfish"}</>}
+                </Button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {lang === "id" ? "Catatan: engine evaluasi saat ini adalah heuristik cepat (material + tempo). Integrasi Stockfish 18 WASM penuh datang di iterasi berikutnya." : "Note: current engine is a fast heuristic (material + tempo). Full Stockfish 18 WASM hookup coming next."}
+              {lang === "id" ? "Engine: heuristik cepat untuk pratinjau, atau Stockfish (single-thread WASM, depth 12) untuk evaluasi akurat dengan grafik real." : "Engine: fast heuristic preview, or Stockfish (single-thread WASM, depth 12) for accurate evaluation + real graph."}
             </p>
           </div>
 
