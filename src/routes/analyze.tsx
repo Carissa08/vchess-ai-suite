@@ -10,11 +10,10 @@ import { useAuth } from "@/lib/auth";
 import { parseAndAnalyze, SAMPLE_PGN, type AnalyzedMove, type MoveClass } from "@/lib/chess/pgn";
 import { reviewGame } from "@/lib/ai.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu } from "lucide-react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
-import { useEffect } from "react";
 
 export const Route = createFileRoute("/analyze")({ component: Analyze });
 
