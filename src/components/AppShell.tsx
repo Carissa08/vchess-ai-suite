@@ -7,6 +7,11 @@ import { type ReactNode } from "react";
 
 const NAV = [
   { to: "/analyze", key: "nav_analyze" as const },
+  { to: "/play", key: "nav_play" as const },
+  { to: "/puzzles", key: "nav_puzzles" as const },
+  { to: "/twin", key: "nav_twin" as const },
+  { to: "/h2h", key: "nav_h2h" as const },
+  { to: "/insights", key: "nav_insights" as const },
   { to: "/coach", key: "nav_coach" as const },
   { to: "/import", key: "nav_import" as const },
   { to: "/stalker", key: "nav_stalker" as const },

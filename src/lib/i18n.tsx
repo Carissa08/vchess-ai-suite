@@ -5,8 +5,13 @@ export type Lang = "id" | "en";
 const dict = {
   // nav
   nav_analyze: { id: "Analisis", en: "Analyze" },
+  nav_play: { id: "Main vs Bot", en: "Play vs Bot" },
+  nav_puzzles: { id: "Puzzle", en: "Puzzles" },
+  nav_twin: { id: "Twin Bot", en: "Twin Bot" },
+  nav_h2h: { id: "H2H", en: "H2H" },
+  nav_insights: { id: "Insights", en: "Insights" },
   nav_coach: { id: "AI Coach", en: "AI Coach" },
-  nav_import: { id: "Impor Akun", en: "Import Account" },
+  nav_import: { id: "Impor", en: "Import" },
   nav_stalker: { id: "Stalker", en: "Stalker" },
   nav_profile: { id: "Profil", en: "Profile" },
   nav_signin: { id: "Masuk", en: "Sign in" },
