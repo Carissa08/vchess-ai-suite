@@ -1,0 +1,181 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n";
+import { useState } from "react";
+import { fetchChessComRecent, fetchChessComStats, fetchLichessRecent, fetchLichessStats, type PlatformStats, type RecentGame } from "@/lib/chess/apis";
+import { computeInsights, type Insights } from "@/lib/chess/insights";
+import { Loader2, Swords, Target, Brain, Timer } from "lucide-react";
+import { toast } from "sonner";
+import { reviewGame } from "@/lib/ai.functions";
+import { useServerFn } from "@tanstack/react-start";
+
+export const Route = createFileRoute("/h2h")({ component: H2HPage });
+
+type Side = { username: string; platform: "chesscom" | "lichess"; stats?: PlatformStats; games?: RecentGame[]; insights?: Insights };
+
+function H2HPage() {
+  const { lang } = useI18n();
+  const reviewFn = useServerFn(reviewGame);
+  const [a, setA] = useState<Side>({ username: "", platform: "chesscom" });
+  const [b, setB] = useState<Side>({ username: "", platform: "lichess" });
+  const [loading, setLoading] = useState(false);
+  const [prediction, setPrediction] = useState<string>("");
+
+  async function loadSide(s: Side, setS: (s: Side) => void) {
+    const fn = s.platform === "chesscom" ? fetchChessComStats : fetchLichessStats;
+    const fnG = s.platform === "chesscom" ? fetchChessComRecent : fetchLichessRecent;
+    const stats = await fn(s.username);
+    const games = await fnG(s.username, 1).catch(() => [] as RecentGame[]);
+    const ins = computeInsights(games, s.username);
+    setS({ ...s, stats, games, insights: ins });
+  }
+
+  async function go() {
+    if (!a.username || !b.username) { toast.error(lang==="id"?"Isi kedua username":"Fill both usernames"); return; }
+    setLoading(true); setPrediction("");
+    try {
+      await Promise.all([loadSide(a, setA), loadSide(b, setB)]);
+    } catch (e: any) { toast.error(e?.message || "Failed"); }
+    finally { setLoading(false); }
+  }
+
+  async function predict() {
+    if (!a.insights || !b.insights) return;
+    setPrediction(lang==="id"?"Memprediksi…":"Predicting…");
+    try {
+      const summary = `Compare two chess players for a hypothetical match.
+
+PLAYER A: ${a.username} (${a.platform})
+- ratings: ${JSON.stringify(a.stats?.ratings)}
+- record W/L/D: ${a.insights.wins}/${a.insights.losses}/${a.insights.draws}
+- white openings: ${a.insights.whiteRepertoire.map(r => `${r.line} (${r.count})`).join("; ")}
+- black openings: ${a.insights.blackRepertoire.map(r => `${r.line} (${r.count})`).join("; ")}
+- avg moves: ${a.insights.avgMoves}, short-game rate: ${a.insights.shortGameRate}%, tilt: ${a.insights.tilt}, consistency: ${a.insights.consistency}
+
+PLAYER B: ${b.username} (${b.platform})
+- ratings: ${JSON.stringify(b.stats?.ratings)}
+- record W/L/D: ${b.insights.wins}/${b.insights.losses}/${b.insights.draws}
+- white openings: ${b.insights.whiteRepertoire.map(r => `${r.line} (${r.count})`).join("; ")}
+- black openings: ${b.insights.blackRepertoire.map(r => `${r.line} (${r.count})`).join("; ")}
+- avg moves: ${b.insights.avgMoves}, short-game rate: ${b.insights.shortGameRate}%, tilt: ${b.insights.tilt}, consistency: ${b.insights.consistency}
+
+Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "English"}: who is favored and why, opening clash, time-pressure edge, tactical vs positional fit, and predicted score for a 10-game blitz match.`;
+      const r = await reviewFn({ data: { pgn: summary, language: lang, classifications: [] } });
+      setPrediction(r.review);
+    } catch (e: any) { setPrediction((lang==="id"?"Gagal: ":"Failed: ") + (e?.message || "")); }
+  }
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
+        <header>
+          <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
+          <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
+        </header>
+
+        <div className="grid md:grid-cols-2 gap-4">
+          {[{s: a, set: setA, color: "cyan", label: "A"}, {s: b, set: setB, color: "magenta", label: "B"}].map(({s, set, color, label}) => (
+            <div key={label} className="glass p-5 space-y-3">
+              <div className={`text-xs font-mono uppercase tracking-widest text-[var(--${color})]`}>Player {label}</div>
+              <div className="flex gap-2">
+                <select value={s.platform} onChange={(e) => set({ ...s, platform: e.target.value as any })}
+                  className="bg-input/40 border border-border rounded px-2 text-sm">
+                  <option value="chesscom">Chess.com</option>
+                  <option value="lichess">Lichess</option>
+                </select>
+                <Input value={s.username} onChange={(e) => set({ ...s, username: e.target.value })} placeholder="username" className="bg-input/40" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-2">
+          <Button onClick={go} disabled={loading} className="bg-gradient-to-r from-[var(--cyan)] to-[var(--magenta)] text-background border-0">
+            {loading ? <><Loader2 className="size-4 animate-spin" /> {lang==="id"?"Memuat…":"Loading…"}</> : <>{lang==="id"?"Bandingkan":"Compare"}</>}
+          </Button>
+          {a.insights && b.insights && (
+            <Button variant="outline" onClick={predict}><Brain className="size-4" /> {lang==="id"?"Prediksi AI":"AI Prediction"}</Button>
+          )}
+        </div>
+
+        {a.insights && b.insights && (
+          <div className="grid md:grid-cols-2 gap-4">
+            <ComparePanel side={a} other={b} />
+            <ComparePanel side={b} other={a} />
+          </div>
+        )}
+
+        {prediction && (
+          <div className="glass p-5">
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1"><Brain className="size-3 text-[var(--cyan)]" /> {lang==="id"?"Prediksi Matchup":"Matchup Prediction"}</div>
+            <div className="whitespace-pre-wrap text-sm leading-relaxed">{prediction}</div>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}
+
+function ComparePanel({ side, other }: { side: Side; other: Side }) {
+  const i = side.insights!; const oi = other.insights!;
+  return (
+    <div className="glass p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-sm text-muted-foreground">{side.platform}</div>
+          <div className="text-xl font-bold">{side.username}</div>
+        </div>
+        <div className="text-right text-xs font-mono">
+          {Object.entries(side.stats?.ratings || {}).map(([k, v]) => (
+            <div key={k}><span className="text-muted-foreground">{k}</span> <span className="text-[var(--cyan)] font-bold">{v}</span></div>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+        <Metric label="Win" value={`${i.winRate}%`} compare={i.winRate - oi.winRate} />
+        <Metric label="Tilt" value={`${i.tilt}`} compare={oi.tilt - i.tilt} suffix="↓ better" />
+        <Metric label="Consistency" value={`${i.consistency}`} compare={i.consistency - oi.consistency} />
+      </div>
+      <div>
+        <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1"><Target className="size-3" /> Top White Openings</div>
+        <div className="space-y-1 text-xs">
+          {i.whiteRepertoire.length === 0 && <div className="text-muted-foreground">—</div>}
+          {i.whiteRepertoire.map((r) => (
+            <div key={r.line} className="flex justify-between gap-2 font-mono">
+              <span className="truncate">{r.line}</span>
+              <span className="text-muted-foreground">{r.count} · {Math.round(r.wins/Math.max(1,r.count)*100)}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1"><Target className="size-3" /> Top Black Openings</div>
+        <div className="space-y-1 text-xs">
+          {i.blackRepertoire.length === 0 && <div className="text-muted-foreground">—</div>}
+          {i.blackRepertoire.map((r) => (
+            <div key={r.line} className="flex justify-between gap-2 font-mono">
+              <span className="truncate">{r.line}</span>
+              <span className="text-muted-foreground">{r.count} · {Math.round(r.wins/Math.max(1,r.count)*100)}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="text-xs flex items-center justify-between text-muted-foreground"><span className="flex items-center gap-1"><Timer className="size-3" /> avg moves</span><span className="font-mono">{i.avgMoves}</span></div>
+    </div>
+  );
+}
+
+function Metric({ label, value, compare, suffix }: { label: string; value: string; compare: number; suffix?: string }) {
+  const better = compare > 0;
+  return (
+    <div className="glass p-3">
+      <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="text-xl font-bold">{value}</div>
+      <div className={`text-[10px] font-mono ${better ? "text-emerald-400" : compare < 0 ? "text-red-400" : "text-muted-foreground"}`}>
+        {compare === 0 ? "=" : (compare > 0 ? "+" : "") + Math.round(compare)} {suffix}
+      </div>
+    </div>
+  );
+}

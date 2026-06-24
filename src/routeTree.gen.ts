@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as StalkerRouteImport } from './routes/stalker'
+import { Route as PuzzlesRouteImport } from './routes/puzzles'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as PlayRouteImport } from './routes/play'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -23,9 +25,19 @@ const StalkerRoute = StalkerRouteImport.update({
   path: '/stalker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PuzzlesRoute = PuzzlesRouteImport.update({
+  id: '/puzzles',
+  path: '/puzzles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportRoute = ImportRouteImport.update({
@@ -65,7 +77,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
   '/import': typeof ImportRoute
+  '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
+  '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -75,7 +89,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
   '/import': typeof ImportRoute
+  '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
+  '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -86,7 +102,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
   '/import': typeof ImportRoute
+  '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
+  '/puzzles': typeof PuzzlesRoute
   '/stalker': typeof StalkerRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -98,7 +116,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/coach'
     | '/import'
+    | '/play'
     | '/profile'
+    | '/puzzles'
     | '/stalker'
     | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
@@ -108,7 +128,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/coach'
     | '/import'
+    | '/play'
     | '/profile'
+    | '/puzzles'
     | '/stalker'
     | '/u/$username'
   id:
@@ -118,7 +140,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/coach'
     | '/import'
+    | '/play'
     | '/profile'
+    | '/puzzles'
     | '/stalker'
     | '/u/$username'
   fileRoutesById: FileRoutesById
@@ -129,7 +153,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CoachRoute: typeof CoachRoute
   ImportRoute: typeof ImportRoute
+  PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
+  PuzzlesRoute: typeof PuzzlesRoute
   StalkerRoute: typeof StalkerRoute
   UUsernameRoute: typeof UUsernameRoute
 }
@@ -143,11 +169,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StalkerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/puzzles': {
+      id: '/puzzles'
+      path: '/puzzles'
+      fullPath: '/puzzles'
+      preLoaderRoute: typeof PuzzlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/import': {
@@ -201,7 +241,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CoachRoute: CoachRoute,
   ImportRoute: ImportRoute,
+  PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
+  PuzzlesRoute: PuzzlesRoute,
   StalkerRoute: StalkerRoute,
   UUsernameRoute: UUsernameRoute,
 }
