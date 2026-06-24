@@ -12,7 +12,9 @@ import { reviewGame } from "@/lib/ai.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu } from "lucide-react";
+import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/analyze")({ component: Analyze });
 
@@ -36,6 +38,10 @@ function Analyze() {
   const [review, setReview] = useState<string>("");
   const [activeIdx, setActiveIdx] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [refining, setRefining] = useState(false);
+  const [refineProgress, setRefineProgress] = useState<{ done: number; total: number; depth: number } | null>(null);
+
+  useEffect(() => () => disposeEngine(), []);
 
   const active: AnalyzedMove | undefined = result?.moves[activeIdx];
 
