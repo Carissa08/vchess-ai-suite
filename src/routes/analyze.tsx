@@ -93,6 +93,35 @@ function Analyze() {
     f.text().then(setPgnText);
   }
 
+  async function refineWithStockfish() {
+    if (!result) return;
+    setRefining(true);
+    setRefineProgress({ done: 0, total: result.moves.length, depth: 12 });
+    try {
+      const sf = await getEngine();
+      const updated = [...result.moves];
+      let prevWhite = 0;
+      for (let i = 0; i < updated.length; i++) {
+        const m = updated[i];
+        const info = await sf.evaluate(m.fen, { depth: 12 });
+        const scoreWhite = info.scoreWhiteCp;
+        m.evalCp = scoreWhite;
+        const deltaWhite = scoreWhite - prevWhite;
+        m.evalDelta = m.color === "w" ? deltaWhite : -deltaWhite;
+        // Reclassify with engine deltas (in centipawns)
+        const d = m.evalDelta;
+        m.classification = d <= -300 ? "blunder" : d <= -150 ? "mistake" : d <= -50 ? "inaccuracy" : d >= 200 && (m.capture || m.check) ? "brilliant" : d >= 100 ? "great" : d >= 0 ? "best" : "book";
+        prevWhite = scoreWhite;
+        setRefineProgress({ done: i + 1, total: updated.length, depth: 12 });
+        setResult({ ...result, moves: [...updated] });
+      }
+      toast.success(lang === "id" ? "Engine selesai" : "Engine done");
+    } catch (e: any) {
+      toast.error(e?.message || "Engine error");
+    } finally { setRefining(false); }
+  }
+
+
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
