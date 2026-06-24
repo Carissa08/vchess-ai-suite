@@ -58,7 +58,9 @@ export function parseAndAnalyze(pgn: string): {
   const chess = new Chess();
   // chess.js v1 loadPgn throws on invalid
   chess.loadPgn(pgn, { strict: false });
-  const headers = chess.header();
+  const rawHeaders = chess.header() as Record<string, string | null | undefined>;
+  const headers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(rawHeaders)) if (v != null) headers[k] = String(v);
   const history = chess.history({ verbose: true });
 
   // Replay to capture per-move FEN + eval
