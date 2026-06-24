@@ -56,14 +56,45 @@ export function parseAndAnalyze(pgn: string): {
   result: string;
 } {
   const chess = new Chess();
-  // chess.js v1 loadPgn throws on invalid
-  chess.loadPgn(pgn, { strict: false });
+  try {
+    chess.loadPgn(pgn, { strict: false });
+  } catch {
+    // Fallback: try move-by-move, stop at first invalid move
+    const cleaned = pgn
+      .replace(/\{[^}]*\}/g, "")
+      .replace(/\([^)]*\)/g, "")
+      .replace(/\$\d+/g, "")
+      .replace(/\d+\.(\.\.)?/g, "")
+      .replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, "")
+      .trim();
+    const headerLines: string[] = [];
+    const bodyLines: string[] = [];
+    for (const line of pgn.split("\n")) {
+      if (line.trim().startsWith("[")) headerLines.push(line);
+      else bodyLines.push(line);
+    }
+    const fresh = new Chess();
+    for (const h of headerLines) {
+      const m = h.match(/\[(\w+)\s+"([^"]*)"\]/);
+      if (m) fresh.header(m[1], m[2]);
+    }
+    const tokens = cleaned.split(/\s+/).filter(Boolean);
+    for (const tok of tokens) {
+      try { fresh.move(tok); } catch { break; }
+    }
+    Object.assign(chess, fresh);
+    // Use fresh as our source
+    return buildResult(fresh);
+  }
+  return buildResult(chess);
+}
+
+function buildResult(chess: Chess) {
   const rawHeaders = chess.header() as Record<string, string | null | undefined>;
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(rawHeaders)) if (v != null) headers[k] = String(v);
   const history = chess.history({ verbose: true });
 
-  // Replay to capture per-move FEN + eval
   const replay = new Chess();
   const moves: AnalyzedMove[] = [];
   let prevEval = evaluatePosition(replay);
@@ -72,7 +103,6 @@ export function parseAndAnalyze(pgn: string): {
     replay.move(m.san);
     const evalCp = evaluatePosition(replay);
     const color = m.color;
-    // delta from POV of mover: positive = improved their side
     const deltaWhitePov = evalCp - prevEval;
     const deltaForMover = color === "w" ? deltaWhitePov : -deltaWhitePov;
     const capture = m.flags.includes("c") || m.flags.includes("e");
@@ -99,9 +129,11 @@ export function parseAndAnalyze(pgn: string): {
   };
 }
 
-export const SAMPLE_PGN = `[Event "Sample"]
-[White "Magnus"]
-[Black "Hikaru"]
+export const SAMPLE_PGN = `[Event "Immortal Game"]
+[Site "London"]
+[Date "1851.06.21"]
+[White "Anderssen"]
+[Black "Kieseritzky"]
 [Result "1-0"]
 
-1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Ne8 14. f4 a5 15. f5 a4 16. Nbd4 exd4 17. Nxd4 b3 18. Kb1 bxc2+ 19. Nxc2 Bb3 20. axb3 axb3 21. Na3 Ne5 22. h4 Ra5 23. Qf2 Qa8 24. Bh3 Qa6 25. Bg2 Nf6 26. gxf6 Bxf6 27. f6 Ra7 28. fxg7 1-0`;
+1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0`;
