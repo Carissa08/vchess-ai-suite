@@ -55,12 +55,12 @@ function ImportPage() {
       user_id: user.id, platform, external_username: username,
       stats: { ...stats, insights: ins }, last_synced_at: new Date().toISOString(),
     }, { onConflict: "user_id,platform,external_username" });
-    const field = platform === "chesscom" ? "chesscom_username" : "lichess_username";
-    await supabase.from("profiles").update({
-      [field]: username,
+    const update: any = {
       stalker_score: Math.max(ins.score, 0),
-      stalker_data: ins,
-    }).eq("user_id", user.id);
+      stalker_data: ins as any,
+    };
+    update[platform === "chesscom" ? "chesscom_username" : "lichess_username"] = username;
+    await supabase.from("profiles").update(update).eq("user_id", user.id);
   }
 
   return (
