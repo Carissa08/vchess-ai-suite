@@ -14,7 +14,147 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      account_imports: {
+        Row: {
+          created_at: string
+          external_username: string
+          id: string
+          last_synced_at: string | null
+          platform: string
+          stats: Json | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          external_username: string
+          id?: string
+          last_synced_at?: string | null
+          platform: string
+          stats?: Json | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          external_username?: string
+          id?: string
+          last_synced_at?: string | null
+          platform?: string
+          stats?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coach_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          personality: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          personality?: string | null
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          personality?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          chesscom_username: string | null
+          coach_personality: string | null
+          created_at: string
+          display_name: string | null
+          lichess_username: string | null
+          stalker_data: Json | null
+          stalker_score: number | null
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          chesscom_username?: string | null
+          coach_personality?: string | null
+          created_at?: string
+          display_name?: string | null
+          lichess_username?: string | null
+          stalker_data?: Json | null
+          stalker_score?: number | null
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          chesscom_username?: string | null
+          coach_personality?: string | null
+          created_at?: string
+          display_name?: string | null
+          lichess_username?: string | null
+          stalker_data?: Json | null
+          stalker_score?: number | null
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      saved_games: {
+        Row: {
+          analysis: Json | null
+          black: string | null
+          created_at: string
+          event: string | null
+          id: string
+          pgn: string
+          result: string | null
+          source: string | null
+          user_id: string
+          white: string | null
+        }
+        Insert: {
+          analysis?: Json | null
+          black?: string | null
+          created_at?: string
+          event?: string | null
+          id?: string
+          pgn: string
+          result?: string | null
+          source?: string | null
+          user_id: string
+          white?: string | null
+        }
+        Update: {
+          analysis?: Json | null
+          black?: string | null
+          created_at?: string
+          event?: string | null
+          id?: string
+          pgn?: string
+          result?: string | null
+          source?: string | null
+          user_id?: string
+          white?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
