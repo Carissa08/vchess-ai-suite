@@ -203,6 +203,7 @@ function PuzzlesPage() {
                 <div className="text-lg font-bold">{lang==="id"?"Selesai!":"Done!"}</div>
                 <div className="text-sm text-muted-foreground">{lang==="id"?"Final":""}: <span className="font-bold">{score}</span></div>
                 <Button onClick={mode==="rush"?startRush:startBattle} className="w-full bg-gradient-to-r from-[var(--cyan)] to-[var(--magenta)] text-background border-0">{lang==="id"?"Main Lagi":"Play Again"}</Button>
+                <Link to="/leaderboard" className="block text-xs text-[var(--cyan)] hover:underline">{lang==="id"?"Lihat Leaderboard →":"View Leaderboard →"}</Link>
               </div>
             )}
           </aside>
