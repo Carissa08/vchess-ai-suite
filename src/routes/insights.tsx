@@ -1,24 +1,38 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchChessComRecent, fetchLichessRecent, type RecentGame } from "@/lib/chess/apis";
 import { computeInsights, type Insights } from "@/lib/chess/insights";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell } from "recharts";
-import { Activity, BookOpen, Clock as ClockIcon, Flame, Loader2, TrendingUp } from "lucide-react";
+import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
+import { Activity, BookOpen, Clock as ClockIcon, Flame, Loader2, TrendingUp, Download } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/insights")({ component: InsightsPage });
 
 function InsightsPage() {
   const { lang } = useI18n();
+  const { user } = useAuth();
   const [platform, setPlatform] = useState<"chesscom"|"lichess">("lichess");
   const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [games, setGames] = useState<RecentGame[]>([]);
   const [insights, setInsights] = useState<Insights | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("account_imports").select("platform, external_username").eq("user_id", user.id).limit(1).maybeSingle()
+      .then(({ data }) => {
+        if (data?.external_username) {
+          setPlatform((data.platform === "lichess" ? "lichess" : "chesscom") as any);
+          setUsername(data.external_username);
+        }
+      });
+  }, [user]);
 
   async function go() {
     if (!username) return;
