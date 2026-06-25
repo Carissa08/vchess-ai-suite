@@ -160,6 +160,24 @@ function PlayPage() {
 
   useEffect(() => () => disposeEngine(), []);
 
+  // Decide outcome score for leaderboard
+  useEffect(() => {
+    if (!over || !user) return;
+    const sig = `${mode.id}-${history.length}-${over}`;
+    if (submittedOver === sig) return;
+    setSubmittedOver(sig);
+    (async () => {
+      const { data: prof } = await supabase.from("profiles").select("username").eq("user_id", user.id).maybeSingle();
+      const username = prof?.username || user.email?.split("@")[0] || "player";
+      const youWon = /Putih menang|White wins/.test(over) ? playerColor === "w" : /Hitam menang|Black wins/.test(over) ? playerColor === "b" : false;
+      const draw = /Remis|Draw/.test(over);
+      const score = youWon ? 3 : draw ? 1 : 0;
+      const cat = (mode.id === "blitz5" ? "blitz" : mode.id) as LbCategory;
+      const r = await submitLeaderboard({ userId: user.id, username, category: cat, score, streak: youWon ? 1 : 0, rating: botRating, meta: { mode: mode.id, opening, color: playerColor, moves: history.length } });
+      if (r.ok && youWon) toast.success(lang==="id"?"Skor masuk leaderboard!":"Score posted to leaderboard!");
+    })();
+  }, [over, user, mode.id, history.length, playerColor, botRating, opening, submittedOver, lang]);
+
   const movePairs = useMemo(() => {
     const out: { num: number; w?: string; b?: string }[] = [];
     history.forEach((m, i) => {
