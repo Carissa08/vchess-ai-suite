@@ -8,17 +8,28 @@ export type AnalyzedMove = {
   san: string;
   fen: string;
   color: "w" | "b";
-  evalCp: number;          // centipawns from white's POV (heuristic)
-  evalDelta: number;       // change vs previous position
+  evalCp: number;
+  evalDelta: number;
   classification: MoveClass;
   capture: boolean;
   check: boolean;
   comment?: string;
 };
 
+export type ParseResult = {
+  ok: boolean;
+  headers: Record<string, string>;
+  moves: AnalyzedMove[];
+  finalFen: string;
+  result: string;
+  /** Non-fatal warnings: invalid tokens skipped, recovered moves count, etc. */
+  warnings: string[];
+  /** Fatal error message, if any. Never thrown. */
+  error?: string;
+};
+
 const PIECE_VAL: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 
-/** Lightweight heuristic evaluation (material + tempo). Real Stockfish 18 hookup planned next iteration. */
 function evaluatePosition(chess: Chess): number {
   let score = 0;
   for (const row of chess.board()) {
@@ -28,17 +39,14 @@ function evaluatePosition(chess: Chess): number {
       score += sq.color === "w" ? val : -val;
     }
   }
-  // mobility bonus
   const turn = chess.turn();
   const myMoves = chess.moves().length;
-  // light tempo: who has the move advantage
   score += (turn === "w" ? myMoves : -myMoves) * 2;
   if (chess.isCheckmate()) score += turn === "w" ? -100000 : 100000;
   return score;
 }
 
 function classify(deltaForMover: number, isCapture: boolean, isCheck: boolean): MoveClass {
-  // deltaForMover negative = position got worse for the side that moved (relative to expected best)
   const d = deltaForMover;
   if (d <= -300) return "blunder";
   if (d <= -150) return "mistake";
@@ -49,47 +57,113 @@ function classify(deltaForMover: number, isCapture: boolean, isCheck: boolean): 
   return "book";
 }
 
-export function parseAndAnalyze(pgn: string): {
-  headers: Record<string, string>;
-  moves: AnalyzedMove[];
-  finalFen: string;
-  result: string;
-} {
-  const chess = new Chess();
-  try {
-    chess.loadPgn(pgn, { strict: false });
-  } catch {
-    // Fallback: try move-by-move, stop at first invalid move
-    const cleaned = pgn
-      .replace(/\{[^}]*\}/g, "")
-      .replace(/\([^)]*\)/g, "")
-      .replace(/\$\d+/g, "")
-      .replace(/\d+\.(\.\.)?/g, "")
-      .replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, "")
-      .trim();
-    const headerLines: string[] = [];
-    const bodyLines: string[] = [];
-    for (const line of pgn.split("\n")) {
-      if (line.trim().startsWith("[")) headerLines.push(line);
-      else bodyLines.push(line);
+/** Loose FEN sanity check (6 fields, board has 8 ranks of correct length). */
+export function validateFen(fen: string): { ok: boolean; reason?: string } {
+  if (!fen || typeof fen !== "string") return { ok: false, reason: "FEN kosong" };
+  const f = fen.trim();
+  const parts = f.split(/\s+/);
+  if (parts.length < 4) return { ok: false, reason: "FEN harus minimal 4 bagian (board, turn, castling, ep)" };
+  const ranks = parts[0].split("/");
+  if (ranks.length !== 8) return { ok: false, reason: "Papan harus 8 baris dipisah '/'" };
+  for (const r of ranks) {
+    let count = 0;
+    for (const ch of r) {
+      if (/[1-8]/.test(ch)) count += parseInt(ch, 10);
+      else if (/[prnbqkPRNBQK]/.test(ch)) count += 1;
+      else return { ok: false, reason: `Karakter tidak valid di papan: '${ch}'` };
     }
-    const fresh = new Chess();
-    for (const h of headerLines) {
-      const m = h.match(/\[(\w+)\s+"([^"]*)"\]/);
-      if (m) fresh.header(m[1], m[2]);
-    }
-    const tokens = cleaned.split(/\s+/).filter(Boolean);
-    for (const tok of tokens) {
-      try { fresh.move(tok); } catch { break; }
-    }
-    Object.assign(chess, fresh);
-    // Use fresh as our source
-    return buildResult(fresh);
+    if (count !== 8) return { ok: false, reason: `Baris '${r}' tidak berjumlah 8 kotak` };
   }
-  return buildResult(chess);
+  if (!/^[wb]$/.test(parts[1])) return { ok: false, reason: "Giliran harus 'w' atau 'b'" };
+  // Final check: chess.js accepts it
+  try {
+    const c = new Chess();
+    c.load(f);
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, reason: e?.message || "FEN tidak diterima engine" };
+  }
 }
 
-function buildResult(chess: Chess) {
+/** Bulletproof PGN parser. NEVER throws. Returns a ParseResult even on failure. */
+export function safeParseAndAnalyze(pgn: string): ParseResult {
+  const warnings: string[] = [];
+  if (!pgn || !pgn.trim()) {
+    return emptyResult("PGN kosong / empty PGN");
+  }
+
+  // Attempt 1: strict-ish load via chess.js
+  const chess = new Chess();
+  let loaded = false;
+  try {
+    chess.loadPgn(pgn, { strict: false });
+    loaded = true;
+  } catch (e: any) {
+    warnings.push(`Strict load failed: ${e?.message || "unknown"} — attempting recovery`);
+  }
+
+  if (!loaded) {
+    // Attempt 2: token-by-token recovery
+    try {
+      const recovered = tokenRecovery(pgn, warnings);
+      return buildResult(recovered, warnings);
+    } catch (e: any) {
+      return emptyResult(e?.message || "PGN tidak dapat dibaca", warnings);
+    }
+  }
+
+  try {
+    return buildResult(chess, warnings);
+  } catch (e: any) {
+    return emptyResult(e?.message || "Gagal membangun analisis", warnings);
+  }
+}
+
+function tokenRecovery(pgn: string, warnings: string[]): Chess {
+  const c = new Chess();
+  // Headers
+  for (const line of pgn.split("\n")) {
+    const m = line.match(/^\[(\w+)\s+"([^"]*)"\]/);
+    if (m) {
+      try { c.header(m[1], m[2]); } catch { /* ignore bad headers */ }
+    }
+  }
+  // Body
+  const body = pgn
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\$\d+/g, " ")
+    .replace(/\d+\.(\.\.)?/g, " ")
+    .replace(/(1-0|0-1|1\/2-1\/2|\*)/g, " ");
+  const tokens = body.split(/\s+/).filter(Boolean);
+  let applied = 0;
+  for (const tok of tokens) {
+    try {
+      c.move(tok);
+      applied++;
+    } catch {
+      warnings.push(`Skipped invalid token "${tok}" at ply ${applied + 1}`);
+      // continue, don't break — try next token
+    }
+  }
+  warnings.push(`Recovered ${applied} of ${tokens.length} tokens`);
+  return c;
+}
+
+function emptyResult(error: string, warnings: string[] = []): ParseResult {
+  return {
+    ok: false,
+    headers: {},
+    moves: [],
+    finalFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    result: "*",
+    warnings,
+    error,
+  };
+}
+
+function buildResult(chess: Chess, warnings: string[] = []): ParseResult {
   const rawHeaders = chess.header() as Record<string, string | null | undefined>;
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(rawHeaders)) if (v != null) headers[k] = String(v);
@@ -100,7 +174,12 @@ function buildResult(chess: Chess) {
   let prevEval = evaluatePosition(replay);
 
   history.forEach((m, idx) => {
-    replay.move(m.san);
+    try {
+      replay.move(m.san);
+    } catch {
+      warnings.push(`Replay failed at move ${idx + 1} (${m.san})`);
+      return;
+    }
     const evalCp = evaluatePosition(replay);
     const color = m.color;
     const deltaWhitePov = evalCp - prevEval;
@@ -122,11 +201,19 @@ function buildResult(chess: Chess) {
   });
 
   return {
+    ok: moves.length > 0,
     headers,
     moves,
     finalFen: replay.fen(),
     result: headers.Result || (chess.isCheckmate() ? (chess.turn() === "w" ? "0-1" : "1-0") : "*"),
+    warnings,
   };
+}
+
+/** Back-compat shim. */
+export function parseAndAnalyze(pgn: string) {
+  const r = safeParseAndAnalyze(pgn);
+  return { headers: r.headers, moves: r.moves, finalFen: r.finalFen, result: r.result };
 }
 
 export const SAMPLE_PGN = `[Event "Immortal Game"]
