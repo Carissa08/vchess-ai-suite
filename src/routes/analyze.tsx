@@ -203,6 +203,16 @@ function Analyze() {
           <div className="space-y-4">
             {result ? (
               <>
+                {(result.error || result.warnings.length > 0) && (
+                  <div className="glass p-3 border border-[var(--warning)]/40 text-xs flex items-start gap-2">
+                    <AlertTriangle className="size-4 text-[var(--warning)] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      {result.error && <div className="text-[var(--danger)] font-medium">{result.error}</div>}
+                      {result.warnings.slice(0, 3).map((w, i) => <div key={i} className="text-muted-foreground">{w}</div>)}
+                      {result.warnings.length > 3 && <div className="text-muted-foreground">+{result.warnings.length - 3} more</div>}
+                    </div>
+                  </div>
+                )}
                 <div className="glass p-4 grid md:grid-cols-[auto_1fr] gap-4 items-start">
                   <div className="flex flex-col items-center gap-2">
                     <ChessBoard fen={active?.fen} size={320} />
