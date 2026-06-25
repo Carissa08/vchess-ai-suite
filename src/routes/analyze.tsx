@@ -7,15 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { parseAndAnalyze, SAMPLE_PGN, type AnalyzedMove, type MoveClass } from "@/lib/chess/pgn";
+import { safeParseAndAnalyze, SAMPLE_PGN, validateFen, type AnalyzedMove, type MoveClass, type ParseResult } from "@/lib/chess/pgn";
 import { reviewGame } from "@/lib/ai.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu } from "lucide-react";
+import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertTriangle } from "lucide-react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
+import { Chess } from "chess.js";
 
-export const Route = createFileRoute("/analyze")({ component: Analyze });
+export const Route = createFileRoute("/analyze")({
+  component: Analyze,
+  validateSearch: (s: Record<string, unknown>) => ({ id: (s.id as string) || undefined }),
+});
 
 const CLASS_COLOR: Record<MoveClass, string> = {
   brilliant: "text-[var(--cyan)]",
