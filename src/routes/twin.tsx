@@ -177,6 +177,12 @@ function TwinPage() {
                 <div className="text-xs text-muted-foreground">Rating: <span className="text-[var(--cyan)] font-mono">{cloneRating}</span> · Games sampled: <span className="font-mono">{games.length}</span></div>
                 <div className="text-xs text-muted-foreground mt-1">Tilt {insights.tilt} · Consistency {insights.consistency} · Tactical {insights.tactical}</div>
                 <div className="text-xs text-muted-foreground mt-1">Book line forced: <span className="font-mono text-foreground">{bookRef.current.slice(0,4).join(" ") || "—"}</span></div>
+                <div className="mt-3"><ReplayActions
+                  meta={{ event: `VchessAI Twin · ${username}-clone`, white: playerColor === "w" ? "You" : `${username}-clone`, black: playerColor === "b" ? "You" : `${username}-clone`, result: over ? (/(White wins|Putih menang)/.test(over) ? "1-0" : /(Black wins|Hitam menang)/.test(over) ? "0-1" : "1/2-1/2") : "*" }}
+                  moves={history}
+                  source="twin"
+                  disabled={history.length === 0}
+                /></div>
               </div>
               <div className="glass p-5">
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{lang==="id"?"Opening Repertoire Lawan":"Opponent's Opening Repertoire"} ({cloneColor === "w" ? (lang==="id"?"sbg Putih":"as White") : (lang==="id"?"sbg Hitam":"as Black")})</div>
