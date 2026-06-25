@@ -8,6 +8,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Loader2, Pause, Play, RotateCcw, Swords, Timer, Trophy } from "lucide-react";
 import { toast } from "sonner";
+import { ReplayActions } from "@/components/ReplayActions";
+import { submitLeaderboard, type LbCategory } from "@/lib/chess/leaderboard";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/play")({ component: PlayPage });
 
