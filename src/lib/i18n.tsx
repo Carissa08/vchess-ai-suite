@@ -14,6 +14,8 @@ const dict = {
   nav_import: { id: "Impor", en: "Import" },
   nav_stalker: { id: "Stalker", en: "Stalker" },
   nav_profile: { id: "Profil", en: "Profile" },
+  nav_leaderboard: { id: "Leaderboard", en: "Leaderboard" },
+  nav_find: { id: "Cari Lawan", en: "Find Opponent" },
   nav_signin: { id: "Masuk", en: "Sign in" },
   nav_signout: { id: "Keluar", en: "Sign out" },
 
