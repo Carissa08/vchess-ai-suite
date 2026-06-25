@@ -8,6 +8,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Loader2, Pause, Play, RotateCcw, Swords, Timer, Trophy } from "lucide-react";
 import { toast } from "sonner";
+import { ReplayActions } from "@/components/ReplayActions";
+import { submitLeaderboard, type LbCategory } from "@/lib/chess/leaderboard";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/play")({ component: PlayPage });
 
@@ -33,6 +37,8 @@ function fmt(s: number) { const m = Math.floor(s/60); const ss = Math.max(0, Mat
 
 function PlayPage() {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const [submittedOver, setSubmittedOver] = useState<string | null>(null);
   const [mode, setMode] = useState<TimeMode>(MODES[1]);
   const [botRating, setBotRating] = useState(1500);
   const [opening, setOpening] = useState<keyof typeof BOT_OPENINGS>("freestyle");
@@ -154,6 +160,24 @@ function PlayPage() {
 
   useEffect(() => () => disposeEngine(), []);
 
+  // Decide outcome score for leaderboard
+  useEffect(() => {
+    if (!over || !user) return;
+    const sig = `${mode.id}-${history.length}-${over}`;
+    if (submittedOver === sig) return;
+    setSubmittedOver(sig);
+    (async () => {
+      const { data: prof } = await supabase.from("profiles").select("username").eq("user_id", user.id).maybeSingle();
+      const username = prof?.username || user.email?.split("@")[0] || "player";
+      const youWon = /Putih menang|White wins/.test(over) ? playerColor === "w" : /Hitam menang|Black wins/.test(over) ? playerColor === "b" : false;
+      const draw = /Remis|Draw/.test(over);
+      const score = youWon ? 3 : draw ? 1 : 0;
+      const cat = (mode.id === "blitz5" ? "blitz" : mode.id) as LbCategory;
+      const r = await submitLeaderboard({ userId: user.id, username, category: cat, score, streak: youWon ? 1 : 0, rating: botRating, meta: { mode: mode.id, opening, color: playerColor, moves: history.length } });
+      if (r.ok && youWon) toast.success(lang==="id"?"Skor masuk leaderboard!":"Score posted to leaderboard!");
+    })();
+  }, [over, user, mode.id, history.length, playerColor, botRating, opening, submittedOver, lang]);
+
   const movePairs = useMemo(() => {
     const out: { num: number; w?: string; b?: string }[] = [];
     history.forEach((m, i) => {
@@ -244,6 +268,12 @@ function PlayPage() {
                   <div className="text-sm">{lang==="id"?"Giliran:":"Turn:"} <span className="font-bold">{chess.turn() === playerColor ? (lang==="id"?"Anda":"You") : "Bot"}</span></div>
                 )}
                 <div className="text-xs text-muted-foreground mt-1 font-mono">{BOT_OPENINGS[opening].name} · book ply {bookPlyRef.current}/{BOT_OPENINGS[opening].line.length}</div>
+                <div className="mt-3"><ReplayActions
+                  meta={{ event: `VchessAI Play · ${mode.label}`, white: playerColor === "w" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, black: playerColor === "b" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, result: over ? (/(White wins|Putih menang)/.test(over) ? "1-0" : /(Black wins|Hitam menang)/.test(over) ? "0-1" : "1/2-1/2") : "*" }}
+                  moves={history}
+                  source="play"
+                  disabled={history.length === 0}
+                /></div>
               </div>
               <div className="glass p-4 max-h-80 overflow-auto">
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{lang==="id"?"Daftar Langkah":"Move List"}</div>

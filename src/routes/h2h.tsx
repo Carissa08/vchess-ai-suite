@@ -1,15 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchChessComRecent, fetchChessComStats, fetchLichessRecent, fetchLichessStats, type PlatformStats, type RecentGame } from "@/lib/chess/apis";
 import { computeInsights, type Insights } from "@/lib/chess/insights";
-import { Loader2, Swords, Target, Brain, Timer } from "lucide-react";
+import { Loader2, Swords, Target, Brain, Timer, Download } from "lucide-react";
 import { toast } from "sonner";
 import { reviewGame } from "@/lib/ai.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/h2h")({ component: H2HPage });
 
@@ -18,10 +20,27 @@ type Side = { username: string; platform: "chesscom" | "lichess"; stats?: Platfo
 function H2HPage() {
   const { lang } = useI18n();
   const reviewFn = useServerFn(reviewGame);
+  const { user } = useAuth();
   const [a, setA] = useState<Side>({ username: "", platform: "chesscom" });
   const [b, setB] = useState<Side>({ username: "", platform: "lichess" });
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<string>("");
+  const [myAccounts, setMyAccounts] = useState<{ platform: string; external_username: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("account_imports").select("platform, external_username").eq("user_id", user.id).then(({ data }) => {
+      setMyAccounts(data || []);
+    });
+  }, [user]);
+
+  function useMyAccount(target: "a" | "b") {
+    const acct = myAccounts[0];
+    if (!acct) return;
+    const platform = (acct.platform === "lichess" ? "lichess" : "chesscom") as "chesscom" | "lichess";
+    if (target === "a") setA({ ...a, platform, username: acct.external_username });
+    else setB({ ...b, platform, username: acct.external_username });
+  }
 
   async function loadSide(s: Side, setS: (s: Side) => void) {
     const fn = s.platform === "chesscom" ? fetchChessComStats : fetchLichessStats;
@@ -74,6 +93,25 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
           <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
           <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
         </header>
+
+        {!myAccounts.length && (
+          <div className="glass p-4 text-sm flex items-center justify-between gap-3 flex-wrap border border-[var(--cyan)]/30">
+            <span className="text-muted-foreground">{lang==="id"?"Sambungkan akun Chess.com/Lichess Anda untuk auto-isi data.":"Connect your Chess.com / Lichess account to auto-fill data."}</span>
+            <Link to="/import" className="text-[var(--cyan)] text-sm"><Download className="size-3.5 inline" /> {lang==="id"?"Impor sekarang →":"Import now →"}</Link>
+          </div>
+        )}
+        {myAccounts.length > 0 && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="text-muted-foreground">{lang==="id"?"Akun Anda:":"Your account:"}</span>
+            {myAccounts.map(a => (
+              <span key={`${a.platform}-${a.external_username}`} className="font-mono px-2 py-0.5 rounded bg-secondary/50">
+                {a.platform} · @{a.external_username}
+              </span>
+            ))}
+            <button onClick={() => useMyAccount("a")} className="text-[var(--cyan)] hover:underline">→ Player A</button>
+            <button onClick={() => useMyAccount("b")} className="text-[var(--magenta)] hover:underline">→ Player B</button>
+          </div>
+        )}
 
         <div className="grid md:grid-cols-2 gap-4">
           {[{s: a, set: setA, color: "cyan", label: "A"}, {s: b, set: setB, color: "magenta", label: "B"}].map(({s, set, color, label}) => (

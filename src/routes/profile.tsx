@@ -10,7 +10,7 @@ import { StalkerCard } from "@/components/StalkerCard";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
-import { Download, Loader2, Copy, ExternalLink } from "lucide-react";
+import { Download, Loader2, Copy, ExternalLink, Camera, Trash2, Trophy, BookOpenCheck } from "lucide-react";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
@@ -22,28 +22,33 @@ function ProfilePage() {
   const [savedGames, setSavedGames] = useState<any[]>([]);
   const [coachMessages, setCoachMessages] = useState<any[]>([]);
   const [imports, setImports] = useState<any[]>([]);
+  const [leaderboardBest, setLeaderboardBest] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth" });
   }, [loading, user, nav]);
 
-  useEffect(() => {
+  async function refresh() {
     if (!user) return;
-    (async () => {
-      const [{ data: p }, { data: g }, { data: m }, { data: imp }] = await Promise.all([
-        supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("saved_games").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
-        supabase.from("coach_messages").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
-        supabase.from("account_imports").select("*").eq("user_id", user.id),
-      ]);
-      setProfile(p);
-      setSavedGames(g || []);
-      setCoachMessages(m || []);
-      setImports(imp || []);
-    })();
-  }, [user]);
+    const [{ data: p }, { data: g }, { data: m }, { data: imp }, { data: lb }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("saved_games").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("coach_messages").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("account_imports").select("*").eq("user_id", user.id),
+      supabase.from("leaderboard_entries").select("category, score, streak, created_at").eq("user_id", user.id).order("score", { ascending: false }).limit(20),
+    ]);
+    setProfile(p);
+    setSavedGames(g || []);
+    setCoachMessages(m || []);
+    setImports(imp || []);
+    setLeaderboardBest(lb || []);
+  }
+
+  useEffect(() => { refresh(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user]);
 
   async function saveProfile() {
     if (!user || !profile) return;
@@ -53,6 +58,35 @@ function ProfilePage() {
     }).eq("user_id", user.id);
     setSaving(false);
     if (error) toast.error(error.message); else toast.success(lang === "id" ? "Tersimpan" : "Saved");
+  }
+
+  async function onAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (file.size > 4 * 1024 * 1024) { toast.error(lang === "id" ? "Maksimal 4 MB" : "Max 4 MB"); return; }
+    setUploadingAvatar(true);
+    try {
+      const ext = file.name.split(".").pop() || "png";
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, cacheControl: "3600" });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
+      const url = pub.publicUrl;
+      const { error: updErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("user_id", user.id);
+      if (updErr) throw updErr;
+      setProfile({ ...profile, avatar_url: url });
+      toast.success(lang === "id" ? "Foto profil diperbarui" : "Avatar updated");
+    } catch (err: any) {
+      toast.error(err?.message || "Upload failed");
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  }
+
+  async function deleteSaved(id: string) {
+    const { error } = await supabase.from("saved_games").delete().eq("id", id);
+    if (error) toast.error(error.message); else { setSavedGames(savedGames.filter(g => g.id !== id)); toast.success(lang === "id" ? "Dihapus" : "Deleted"); }
   }
 
   async function downloadCard() {
@@ -77,8 +111,25 @@ function ProfilePage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
-        <header className="flex items-baseline justify-between flex-wrap gap-2">
-          <div>
+        <header className="flex items-center gap-4 flex-wrap">
+          <div className="relative group">
+            <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary ring-2 ring-[var(--cyan)]/40 grid place-items-center">
+              {profile.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-2xl font-bold text-muted-foreground">{(profile.display_name || profile.username || "?").slice(0, 1).toUpperCase()}</span>
+              )}
+            </div>
+            <button
+              onClick={() => avatarInputRef.current?.click()}
+              className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-background border border-border grid place-items-center hover:bg-secondary"
+              title={lang === "id" ? "Ganti foto" : "Change photo"}
+            >
+              {uploadingAvatar ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+            </button>
+            <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={onAvatarChange} />
+          </div>
+          <div className="flex-1">
             <div className="text-xs font-mono text-muted-foreground uppercase tracking-widest">@{profile.username}</div>
             <h1 className="text-3xl sm:text-4xl font-bold">{profile.display_name || profile.username}</h1>
           </div>
@@ -88,7 +139,6 @@ function ProfilePage() {
         </header>
 
         <div className="grid lg:grid-cols-[1fr_1.2fr] gap-6">
-          {/* Editable profile */}
           <div className="space-y-4">
             <section className="glass p-5 space-y-3">
               <h2 className="font-bold">{lang === "id" ? "Profil" : "Profile"}</h2>
@@ -130,9 +180,25 @@ function ProfilePage() {
                 </div>
               ))}
             </section>
+
+            <section className="glass p-5">
+              <h2 className="font-bold mb-2 flex items-center gap-2"><Trophy className="size-4 text-[var(--magenta)]" /> {lang === "id" ? "Skor Leaderboard Anda" : "Your Leaderboard Scores"}</h2>
+              {leaderboardBest.length === 0 ? (
+                <div className="text-sm text-muted-foreground">{lang === "id" ? "Mainkan Puzzle Rush atau vs Bot untuk dapat skor." : "Play Puzzle Rush or vs Bot to earn scores."}</div>
+              ) : (
+                <div className="space-y-1 text-xs font-mono">
+                  {leaderboardBest.slice(0, 8).map((e, i) => (
+                    <div key={i} className="flex justify-between px-3 py-1.5 rounded bg-secondary/30">
+                      <span className="text-muted-foreground">{e.category}</span>
+                      <span><span className="text-[var(--cyan)] font-bold">{e.score}</span> · {lang === "id" ? "streak" : "streak"} {e.streak}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Link to="/leaderboard" className="text-xs text-[var(--cyan)] hover:underline mt-2 inline-block">{lang === "id" ? "Lihat Leaderboard →" : "View Leaderboard →"}</Link>
+            </section>
           </div>
 
-          {/* Share card + lists */}
           <div className="space-y-4">
             <section className="glass p-5 space-y-3">
               <div className="flex items-center justify-between">
@@ -159,13 +225,20 @@ function ProfilePage() {
             </section>
 
             <section className="glass p-5">
-              <h2 className="font-bold mb-2">{t("prof_saved")} <span className="text-muted-foreground text-sm font-normal">({savedGames.length})</span></h2>
+              <h2 className="font-bold mb-2 flex items-center gap-2"><BookOpenCheck className="size-4 text-[var(--cyan)]" />
+                {t("prof_saved")} <span className="text-muted-foreground text-sm font-normal">({savedGames.length})</span>
+              </h2>
               {savedGames.length === 0 && <div className="text-sm text-muted-foreground">{t("empty")}</div>}
-              <div className="space-y-1 max-h-64 overflow-auto">
+              <div className="space-y-1 max-h-80 overflow-auto">
                 {savedGames.map(g => (
-                  <div key={g.id} className="flex items-center justify-between text-xs font-mono px-3 py-2 rounded bg-secondary/30">
-                    <span className="truncate">{g.white} vs {g.black}</span>
-                    <span className="text-muted-foreground">{g.result} · {new Date(g.created_at).toLocaleDateString()}</span>
+                  <div key={g.id} className="flex items-center justify-between gap-2 text-xs font-mono px-3 py-2 rounded bg-secondary/30 hover:bg-secondary/50 group">
+                    <Link to="/analyze" search={{ id: g.id } as any} className="flex-1 truncate">
+                      <span className="font-bold">{g.white}</span> <span className="text-muted-foreground">vs</span> <span className="font-bold">{g.black}</span>
+                      <span className="text-muted-foreground"> · {g.result} · {g.source || "—"} · {new Date(g.created_at).toLocaleDateString()}</span>
+                    </Link>
+                    <button onClick={() => deleteSaved(g.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-[var(--danger)]">
+                      <Trash2 className="size-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>

@@ -7,6 +7,11 @@ import { Chess } from "chess.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PUZZLE_SET, pickPuzzle, type Puzzle, fetchLichessDaily } from "@/lib/chess/puzzles";
 import { Brain, Check, Flame, RefreshCw, Target, Trophy, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { submitLeaderboard } from "@/lib/chess/leaderboard";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/puzzles")({ component: PuzzlesPage });
 
@@ -14,7 +19,9 @@ type Mode = "rush" | "battle" | "rated";
 
 function PuzzlesPage() {
   const { lang } = useI18n();
+  const { user } = useAuth();
   const [mode, setMode] = useState<Mode>("rush");
+  const [submittedFor, setSubmittedFor] = useState<string | null>(null);
   const [rating, setRating] = useState(1200);
   const [puzzle, setPuzzle] = useState<Puzzle>(() => PUZZLE_SET[0]);
   const [chess, setChess] = useState<Chess>(() => { const c = new Chess(); c.load(PUZZLE_SET[0].fen); return c; });
@@ -72,6 +79,22 @@ function PuzzlesPage() {
 
   // Battle strike-out
   useEffect(() => { if (mode === "battle" && strikes >= 3) setDone(true); }, [strikes, mode]);
+
+  // Submit leaderboard when a session ends
+  useEffect(() => {
+    if (!done) return;
+    if (!user) return;
+    const sig = `${mode}-${score}-${bestStreak}`;
+    if (submittedFor === sig) return;
+    setSubmittedFor(sig);
+    (async () => {
+      const { data: prof } = await supabase.from("profiles").select("username").eq("user_id", user.id).maybeSingle();
+      const username = prof?.username || user.email?.split("@")[0] || "player";
+      const cat = mode === "rush" ? "puzzle_rush" : mode === "battle" ? "puzzle_battle" : "puzzle_rush";
+      const r = await submitLeaderboard({ userId: user.id, username, category: cat as any, score, streak: bestStreak, rating, meta: { mode } });
+      if (r.ok) toast.success(lang === "id" ? "Skor masuk leaderboard!" : "Score posted to leaderboard!");
+    })();
+  }, [done, mode, score, bestStreak, user, rating, submittedFor, lang]);
 
   function onMove(mv: LegalMove): boolean {
     if (done) return false;
@@ -180,6 +203,7 @@ function PuzzlesPage() {
                 <div className="text-lg font-bold">{lang==="id"?"Selesai!":"Done!"}</div>
                 <div className="text-sm text-muted-foreground">{lang==="id"?"Final":""}: <span className="font-bold">{score}</span></div>
                 <Button onClick={mode==="rush"?startRush:startBattle} className="w-full bg-gradient-to-r from-[var(--cyan)] to-[var(--magenta)] text-background border-0">{lang==="id"?"Main Lagi":"Play Again"}</Button>
+                <Link to="/leaderboard" className="block text-xs text-[var(--cyan)] hover:underline">{lang==="id"?"Lihat Leaderboard →":"View Leaderboard →"}</Link>
               </div>
             )}
           </aside>
