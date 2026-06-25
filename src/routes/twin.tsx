@@ -11,6 +11,7 @@ import { computeInsights, dominantOpeningUci, type Insights } from "@/lib/chess/
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Bot, Brain, Copy, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { ReplayActions } from "@/components/ReplayActions";
 
 export const Route = createFileRoute("/twin")({ component: TwinPage });
 
