@@ -19,7 +19,9 @@ type Mode = "rush" | "battle" | "rated";
 
 function PuzzlesPage() {
   const { lang } = useI18n();
+  const { user } = useAuth();
   const [mode, setMode] = useState<Mode>("rush");
+  const [submittedFor, setSubmittedFor] = useState<string | null>(null);
   const [rating, setRating] = useState(1200);
   const [puzzle, setPuzzle] = useState<Puzzle>(() => PUZZLE_SET[0]);
   const [chess, setChess] = useState<Chess>(() => { const c = new Chess(); c.load(PUZZLE_SET[0].fen); return c; });
