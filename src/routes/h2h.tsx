@@ -1,15 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchChessComRecent, fetchChessComStats, fetchLichessRecent, fetchLichessStats, type PlatformStats, type RecentGame } from "@/lib/chess/apis";
 import { computeInsights, type Insights } from "@/lib/chess/insights";
-import { Loader2, Swords, Target, Brain, Timer } from "lucide-react";
+import { Loader2, Swords, Target, Brain, Timer, Download } from "lucide-react";
 import { toast } from "sonner";
 import { reviewGame } from "@/lib/ai.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/h2h")({ component: H2HPage });
 
