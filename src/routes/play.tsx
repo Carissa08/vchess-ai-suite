@@ -268,6 +268,12 @@ function PlayPage() {
                   <div className="text-sm">{lang==="id"?"Giliran:":"Turn:"} <span className="font-bold">{chess.turn() === playerColor ? (lang==="id"?"Anda":"You") : "Bot"}</span></div>
                 )}
                 <div className="text-xs text-muted-foreground mt-1 font-mono">{BOT_OPENINGS[opening].name} · book ply {bookPlyRef.current}/{BOT_OPENINGS[opening].line.length}</div>
+                <div className="mt-3"><ReplayActions
+                  meta={{ event: `VchessAI Play · ${mode.label}`, white: playerColor === "w" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, black: playerColor === "b" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, result: over ? (/(White wins|Putih menang)/.test(over) ? "1-0" : /(Black wins|Hitam menang)/.test(over) ? "0-1" : "1/2-1/2") : "*" }}
+                  moves={history}
+                  source="play"
+                  disabled={history.length === 0}
+                /></div>
               </div>
               <div className="glass p-4 max-h-80 overflow-auto">
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{lang==="id"?"Daftar Langkah":"Move List"}</div>
