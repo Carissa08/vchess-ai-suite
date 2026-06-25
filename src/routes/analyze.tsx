@@ -37,31 +37,68 @@ function Analyze() {
   const reviewFn = useServerFn(reviewGame);
   const [pgnText, setPgnText] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
-  const [result, setResult] = useState<ReturnType<typeof parseAndAnalyze> | null>(null);
+  const [result, setResult] = useState<ParseResult | null>(null);
   const [review, setReview] = useState<string>("");
   const [activeIdx, setActiveIdx] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const [refining, setRefining] = useState(false);
   const [refineProgress, setRefineProgress] = useState<{ done: number; total: number; depth: number } | null>(null);
+  const { id: savedId } = Route.useSearch();
 
   useEffect(() => () => disposeEngine(), []);
+
+  // Auto-load a saved game from ?id=
+  useEffect(() => {
+    if (!savedId) return;
+    (async () => {
+      const { data } = await supabase.from("saved_games").select("pgn").eq("id", savedId).maybeSingle();
+      if (data?.pgn) {
+        setPgnText(data.pgn);
+        const parsed = safeParseAndAnalyze(data.pgn);
+        setResult(parsed);
+        setActiveIdx(Math.max(0, parsed.moves.length - 1));
+      }
+    })();
+  }, [savedId]);
 
   const active: AnalyzedMove | undefined = result?.moves[activeIdx];
 
   async function run() {
-    if (!pgnText.trim()) { toast.error(lang === "id" ? "PGN kosong" : "PGN is empty"); return; }
+    const text = pgnText.trim();
+    if (!text) { toast.error(lang === "id" ? "PGN kosong" : "PGN is empty"); return; }
+    // Maybe it's a FEN, not a PGN
+    if (!text.includes("\n") && text.split(/\s+/).length >= 4 && /\//.test(text)) {
+      const v = validateFen(text);
+      if (!v.ok) { toast.error((lang === "id" ? "FEN tidak valid: " : "Invalid FEN: ") + v.reason); return; }
+      // Build a 0-move "game" from the FEN
+      try {
+        const c = new Chess(); c.load(text);
+        const fenResult: ParseResult = { ok: true, headers: { FEN: text }, moves: [], finalFen: c.fen(), result: "*", warnings: [] };
+        setResult(fenResult);
+        toast.success(lang === "id" ? "FEN dimuat" : "FEN loaded");
+        return;
+      } catch (e: any) {
+        toast.error(e?.message || "Invalid FEN");
+        return;
+      }
+    }
     setAnalyzing(true);
     setReview("");
     try {
-      const parsed = parseAndAnalyze(pgnText);
+      const parsed = safeParseAndAnalyze(pgnText);
       setResult(parsed);
       setActiveIdx(Math.max(0, parsed.moves.length - 1));
-      // ai review
+      if (parsed.error) {
+        toast.error(parsed.error);
+      } else if (parsed.warnings.length) {
+        toast.warning(parsed.warnings[0]);
+      }
+      if (parsed.moves.length === 0) return;
       const r = await reviewFn({
         data: {
           pgn: pgnText,
           language: lang,
-          classifications: parsed.moves.slice(0, 100).map(m => ({
+          classifications: parsed.moves.slice(0, 100).map((m: AnalyzedMove) => ({
             ply: m.ply, san: m.san, classification: m.classification, evalDelta: Math.round(m.evalDelta),
           })),
         },
