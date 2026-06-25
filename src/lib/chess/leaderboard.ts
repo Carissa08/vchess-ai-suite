@@ -18,7 +18,7 @@ export async function submitLeaderboard(opts: {
     score: opts.score,
     streak: opts.streak ?? 0,
     rating: opts.rating ?? null,
-    meta: opts.meta || {},
+    meta: (opts.meta || {}) as any,
   });
   if (error) return { ok: false, error: error.message };
   return { ok: true };

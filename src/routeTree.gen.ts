@@ -14,9 +14,11 @@ import { Route as StalkerRouteImport } from './routes/stalker'
 import { Route as PuzzlesRouteImport } from './routes/puzzles'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as H2hRouteImport } from './routes/h2h'
+import { Route as FindRouteImport } from './routes/find'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
@@ -48,6 +50,11 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LeaderboardRoute = LeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsightsRoute = InsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
@@ -61,6 +68,11 @@ const ImportRoute = ImportRouteImport.update({
 const H2hRoute = H2hRouteImport.update({
   id: '/h2h',
   path: '/h2h',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FindRoute = FindRouteImport.update({
+  id: '/find',
+  path: '/find',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachRoute = CoachRouteImport.update({
@@ -94,9 +106,11 @@ export interface FileRoutesByFullPath {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/find': typeof FindRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
@@ -109,9 +123,11 @@ export interface FileRoutesByTo {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/find': typeof FindRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
@@ -125,9 +141,11 @@ export interface FileRoutesById {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/find': typeof FindRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
@@ -142,9 +160,11 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/find'
     | '/h2h'
     | '/import'
     | '/insights'
+    | '/leaderboard'
     | '/play'
     | '/profile'
     | '/puzzles'
@@ -157,9 +177,11 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/find'
     | '/h2h'
     | '/import'
     | '/insights'
+    | '/leaderboard'
     | '/play'
     | '/profile'
     | '/puzzles'
@@ -172,9 +194,11 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/find'
     | '/h2h'
     | '/import'
     | '/insights'
+    | '/leaderboard'
     | '/play'
     | '/profile'
     | '/puzzles'
@@ -188,9 +212,11 @@ export interface RootRouteChildren {
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
   CoachRoute: typeof CoachRoute
+  FindRoute: typeof FindRoute
   H2hRoute: typeof H2hRoute
   ImportRoute: typeof ImportRoute
   InsightsRoute: typeof InsightsRoute
+  LeaderboardRoute: typeof LeaderboardRoute
   PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
   PuzzlesRoute: typeof PuzzlesRoute
@@ -236,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/leaderboard': {
+      id: '/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/insights': {
       id: '/insights'
       path: '/insights'
@@ -255,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/h2h'
       fullPath: '/h2h'
       preLoaderRoute: typeof H2hRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/find': {
+      id: '/find'
+      path: '/find'
+      fullPath: '/find'
+      preLoaderRoute: typeof FindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coach': {
@@ -300,9 +340,11 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
   CoachRoute: CoachRoute,
+  FindRoute: FindRoute,
   H2hRoute: H2hRoute,
   ImportRoute: ImportRoute,
   InsightsRoute: InsightsRoute,
+  LeaderboardRoute: LeaderboardRoute,
   PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
   PuzzlesRoute: PuzzlesRoute,
