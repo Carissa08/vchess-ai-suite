@@ -69,6 +69,12 @@ function InsightsPage() {
             {loading ? <><Loader2 className="size-4 animate-spin" /> {lang==="id"?"Memuat…":"Loading…"}</> : (lang==="id"?"Analisis":"Analyze")}
           </Button>
         </div>
+        {!username && (
+          <div className="glass p-4 text-sm flex items-center justify-between gap-3 flex-wrap border border-[var(--cyan)]/30">
+            <span className="text-muted-foreground">{lang==="id"?"Belum ada akun tersambung. Sambungkan Lichess/Chess.com untuk dashboard lengkap.":"No connected account. Connect Lichess/Chess.com for the full dashboard."}</span>
+            <Link to="/import" className="text-[var(--cyan)] text-sm"><Download className="size-3.5 inline" /> {lang==="id"?"Impor akun →":"Import account →"}</Link>
+          </div>
+        )}
 
         {insights && (
           <>
