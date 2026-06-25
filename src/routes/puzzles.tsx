@@ -80,6 +80,22 @@ function PuzzlesPage() {
   // Battle strike-out
   useEffect(() => { if (mode === "battle" && strikes >= 3) setDone(true); }, [strikes, mode]);
 
+  // Submit leaderboard when a session ends
+  useEffect(() => {
+    if (!done) return;
+    if (!user) return;
+    const sig = `${mode}-${score}-${bestStreak}`;
+    if (submittedFor === sig) return;
+    setSubmittedFor(sig);
+    (async () => {
+      const { data: prof } = await supabase.from("profiles").select("username").eq("user_id", user.id).maybeSingle();
+      const username = prof?.username || user.email?.split("@")[0] || "player";
+      const cat = mode === "rush" ? "puzzle_rush" : mode === "battle" ? "puzzle_battle" : "puzzle_rush";
+      const r = await submitLeaderboard({ userId: user.id, username, category: cat as any, score, streak: bestStreak, rating, meta: { mode } });
+      if (r.ok) toast.success(lang === "id" ? "Skor masuk leaderboard!" : "Score posted to leaderboard!");
+    })();
+  }, [done, mode, score, bestStreak, user, rating, submittedFor, lang]);
+
   function onMove(mv: LegalMove): boolean {
     if (done) return false;
     if (chess.turn() !== playerColorRef.current) return false;
