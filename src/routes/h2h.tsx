@@ -20,10 +20,27 @@ type Side = { username: string; platform: "chesscom" | "lichess"; stats?: Platfo
 function H2HPage() {
   const { lang } = useI18n();
   const reviewFn = useServerFn(reviewGame);
+  const { user } = useAuth();
   const [a, setA] = useState<Side>({ username: "", platform: "chesscom" });
   const [b, setB] = useState<Side>({ username: "", platform: "lichess" });
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<string>("");
+  const [myAccounts, setMyAccounts] = useState<{ platform: string; external_username: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("account_imports").select("platform, external_username").eq("user_id", user.id).then(({ data }) => {
+      setMyAccounts(data || []);
+    });
+  }, [user]);
+
+  function useMyAccount(target: "a" | "b") {
+    const acct = myAccounts[0];
+    if (!acct) return;
+    const platform = (acct.platform === "lichess" ? "lichess" : "chesscom") as "chesscom" | "lichess";
+    if (target === "a") setA({ ...a, platform, username: acct.external_username });
+    else setB({ ...b, platform, username: acct.external_username });
+  }
 
   async function loadSide(s: Side, setS: (s: Side) => void) {
     const fn = s.platform === "chesscom" ? fetchChessComStats : fetchLichessStats;
