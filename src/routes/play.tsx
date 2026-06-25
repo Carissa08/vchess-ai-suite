@@ -37,6 +37,8 @@ function fmt(s: number) { const m = Math.floor(s/60); const ss = Math.max(0, Mat
 
 function PlayPage() {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const [submittedOver, setSubmittedOver] = useState<string | null>(null);
   const [mode, setMode] = useState<TimeMode>(MODES[1]);
   const [botRating, setBotRating] = useState(1500);
   const [opening, setOpening] = useState<keyof typeof BOT_OPENINGS>("freestyle");
