@@ -71,6 +71,42 @@ export type Database = {
         }
         Relationships: []
       }
+      leaderboard_entries: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          meta: Json | null
+          rating: number | null
+          score: number
+          streak: number
+          user_id: string
+          username: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          rating?: number | null
+          score?: number
+          streak?: number
+          user_id: string
+          username: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          rating?: number | null
+          score?: number
+          streak?: number
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
