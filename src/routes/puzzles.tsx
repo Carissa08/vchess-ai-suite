@@ -7,6 +7,11 @@ import { Chess } from "chess.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PUZZLE_SET, pickPuzzle, type Puzzle, fetchLichessDaily } from "@/lib/chess/puzzles";
 import { Brain, Check, Flame, RefreshCw, Target, Trophy, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { submitLeaderboard } from "@/lib/chess/leaderboard";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/puzzles")({ component: PuzzlesPage });
 
