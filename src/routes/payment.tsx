@@ -47,7 +47,8 @@ function PaymentPage() {
   }, [user]);
 
   const prices = settings.prices as Prices | undefined;
-  const amount = (prices?.[tier as keyof Prices]?.[cycle]) ?? 0;
+  const tierPrice = prices?.[tier as keyof Prices];
+  const amount = cycle === "yearly" ? (tierPrice?.yearly ?? 0) : (tierPrice?.monthly ?? 0);
   const wa = (settings.admin_whatsapp as string) ?? "6283166962111";
   const bankName = (settings.bank_name as string) ?? "";
   const bankOwner = (settings.bank_account_name as string) ?? "";
