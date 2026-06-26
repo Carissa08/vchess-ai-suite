@@ -39,7 +39,7 @@ function PaymentPage() {
   useEffect(() => { fetchAdminSettings().then(setSettings); }, []);
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("username,whatsapp").eq("id", user.id).maybeSingle()
+    supabase.from("profiles").select("username,whatsapp").eq("user_id", user.id).maybeSingle()
       .then(({ data }) => {
         if (data?.username) setUsername(data.username);
         if (data?.whatsapp) setWhatsapp(data.whatsapp);
@@ -47,7 +47,7 @@ function PaymentPage() {
   }, [user]);
 
   const prices = settings.prices as Prices | undefined;
-  const amount = prices?.[tier]?.[cycle] ?? 0;
+  const amount = (prices?.[tier as keyof Prices]?.[cycle]) ?? 0;
   const wa = (settings.admin_whatsapp as string) ?? "6283166962111";
   const bankName = (settings.bank_name as string) ?? "";
   const bankOwner = (settings.bank_account_name as string) ?? "";

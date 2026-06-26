@@ -292,7 +292,7 @@ function SettingsTab() {
   useEffect(() => { load(); }, [load]);
 
   const save = async (key: string, value: unknown) => {
-    const { error } = await supabase.from("admin_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    const { error } = await supabase.from("admin_settings").upsert({ key, value: value as never, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (error) { toast.error(error.message); return; }
     toast.success("Tersimpan");
   };
