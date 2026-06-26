@@ -44,6 +44,24 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       coach_messages: {
         Row: {
           content: string
@@ -107,6 +125,117 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          read: boolean
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          read?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          read?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_requests: {
+        Row: {
+          amount_idr: number
+          created_at: string
+          duration: string
+          email: string
+          id: string
+          proof_note: string | null
+          status: Database["public"]["Enums"]["payment_status"]
+          tier: Database["public"]["Enums"]["premium_tier"]
+          user_id: string
+          username: string
+          verification_token: string | null
+          verified_at: string | null
+          verified_by: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          amount_idr: number
+          created_at?: string
+          duration?: string
+          email: string
+          id?: string
+          proof_note?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          tier: Database["public"]["Enums"]["premium_tier"]
+          user_id: string
+          username: string
+          verification_token?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          amount_idr?: number
+          created_at?: string
+          duration?: string
+          email?: string
+          id?: string
+          proof_note?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          tier?: Database["public"]["Enums"]["premium_tier"]
+          user_id?: string
+          username?: string
+          verification_token?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      premium_subscriptions: {
+        Row: {
+          expires_at: string | null
+          id: string
+          source: string | null
+          started_at: string
+          tier: Database["public"]["Enums"]["premium_tier"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          id?: string
+          source?: string | null
+          started_at?: string
+          tier?: Database["public"]["Enums"]["premium_tier"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          id?: string
+          source?: string | null
+          started_at?: string
+          tier?: Database["public"]["Enums"]["premium_tier"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -115,12 +244,15 @@ export type Database = {
           coach_personality: string | null
           created_at: string
           display_name: string | null
+          fide_id: string | null
           lichess_username: string | null
           stalker_data: Json | null
           stalker_score: number | null
           updated_at: string
           user_id: string
           username: string
+          whatsapp: string | null
+          worldchess_username: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -129,12 +261,15 @@ export type Database = {
           coach_personality?: string | null
           created_at?: string
           display_name?: string | null
+          fide_id?: string | null
           lichess_username?: string | null
           stalker_data?: Json | null
           stalker_score?: number | null
           updated_at?: string
           user_id: string
           username: string
+          whatsapp?: string | null
+          worldchess_username?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -143,14 +278,88 @@ export type Database = {
           coach_personality?: string | null
           created_at?: string
           display_name?: string | null
+          fide_id?: string | null
           lichess_username?: string | null
           stalker_data?: Json | null
           stalker_score?: number | null
           updated_at?: string
           user_id?: string
           username?: string
+          whatsapp?: string | null
+          worldchess_username?: string | null
         }
         Relationships: []
+      }
+      redeem_codes: {
+        Row: {
+          active: boolean
+          code_hash: string
+          created_at: string
+          duration_days: number | null
+          grants_role: Database["public"]["Enums"]["app_role"] | null
+          grants_tier: Database["public"]["Enums"]["premium_tier"]
+          id: string
+          label: string
+          max_uses: number | null
+          single_use_per_user: boolean
+          uses_count: number
+        }
+        Insert: {
+          active?: boolean
+          code_hash: string
+          created_at?: string
+          duration_days?: number | null
+          grants_role?: Database["public"]["Enums"]["app_role"] | null
+          grants_tier?: Database["public"]["Enums"]["premium_tier"]
+          id?: string
+          label: string
+          max_uses?: number | null
+          single_use_per_user?: boolean
+          uses_count?: number
+        }
+        Update: {
+          active?: boolean
+          code_hash?: string
+          created_at?: string
+          duration_days?: number | null
+          grants_role?: Database["public"]["Enums"]["app_role"] | null
+          grants_tier?: Database["public"]["Enums"]["premium_tier"]
+          id?: string
+          label?: string
+          max_uses?: number | null
+          single_use_per_user?: boolean
+          uses_count?: number
+        }
+        Relationships: []
+      }
+      redeem_redemptions: {
+        Row: {
+          code_id: string
+          id: string
+          redeemed_at: string
+          user_id: string
+        }
+        Insert: {
+          code_id: string
+          id?: string
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          code_id?: string
+          id?: string
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redeem_redemptions_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "redeem_codes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_games: {
         Row: {
@@ -191,15 +400,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      redeem_code: { Args: { _code: string }; Returns: Json }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "user" | "admin" | "developer"
+      payment_status: "pending" | "verified" | "rejected" | "cancelled"
+      premium_tier: "free" | "bronze" | "gold" | "diamond" | "family"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -326,6 +565,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["user", "admin", "developer"],
+      payment_status: ["pending", "verified", "rejected", "cancelled"],
+      premium_tier: ["free", "bronze", "gold", "diamond", "family"],
+    },
   },
 } as const
