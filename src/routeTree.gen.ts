@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TwinRouteImport } from './routes/twin'
 import { Route as StalkerRouteImport } from './routes/stalker'
+import { Route as RedeemRouteImport } from './routes/redeem'
 import { Route as PuzzlesRouteImport } from './routes/puzzles'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as PaymentRouteImport } from './routes/payment'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as ImportRouteImport } from './routes/import'
@@ -22,6 +26,7 @@ import { Route as FindRouteImport } from './routes/find'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 
@@ -35,6 +40,11 @@ const StalkerRoute = StalkerRouteImport.update({
   path: '/stalker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedeemRoute = RedeemRouteImport.update({
+  id: '/redeem',
+  path: '/redeem',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PuzzlesRoute = PuzzlesRouteImport.update({
   id: '/puzzles',
   path: '/puzzles',
@@ -45,9 +55,24 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PremiumRoute = PremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlayRoute = PlayRouteImport.update({
   id: '/play',
   path: '/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentRoute = PaymentRouteImport.update({
+  id: '/payment',
+  path: '/payment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -90,6 +115,11 @@ const AnalyzeRoute = AnalyzeRouteImport.update({
   path: '/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -103,6 +133,7 @@ const UUsernameRoute = UUsernameRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
@@ -111,15 +142,20 @@ export interface FileRoutesByFullPath {
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/notifications': typeof NotificationsRoute
+  '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
+  '/premium': typeof PremiumRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
+  '/redeem': typeof RedeemRoute
   '/stalker': typeof StalkerRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
@@ -128,9 +164,13 @@ export interface FileRoutesByTo {
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/notifications': typeof NotificationsRoute
+  '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
+  '/premium': typeof PremiumRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
+  '/redeem': typeof RedeemRoute
   '/stalker': typeof StalkerRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
@@ -138,6 +178,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
@@ -146,9 +187,13 @@ export interface FileRoutesById {
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/notifications': typeof NotificationsRoute
+  '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
+  '/premium': typeof PremiumRoute
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
+  '/redeem': typeof RedeemRoute
   '/stalker': typeof StalkerRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
@@ -157,6 +202,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/analyze'
     | '/auth'
     | '/coach'
@@ -165,15 +211,20 @@ export interface FileRouteTypes {
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/notifications'
+    | '/payment'
     | '/play'
+    | '/premium'
     | '/profile'
     | '/puzzles'
+    | '/redeem'
     | '/stalker'
     | '/twin'
     | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/analyze'
     | '/auth'
     | '/coach'
@@ -182,15 +233,20 @@ export interface FileRouteTypes {
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/notifications'
+    | '/payment'
     | '/play'
+    | '/premium'
     | '/profile'
     | '/puzzles'
+    | '/redeem'
     | '/stalker'
     | '/twin'
     | '/u/$username'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/analyze'
     | '/auth'
     | '/coach'
@@ -199,9 +255,13 @@ export interface FileRouteTypes {
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/notifications'
+    | '/payment'
     | '/play'
+    | '/premium'
     | '/profile'
     | '/puzzles'
+    | '/redeem'
     | '/stalker'
     | '/twin'
     | '/u/$username'
@@ -209,6 +269,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
   CoachRoute: typeof CoachRoute
@@ -217,9 +278,13 @@ export interface RootRouteChildren {
   ImportRoute: typeof ImportRoute
   InsightsRoute: typeof InsightsRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  NotificationsRoute: typeof NotificationsRoute
+  PaymentRoute: typeof PaymentRoute
   PlayRoute: typeof PlayRoute
+  PremiumRoute: typeof PremiumRoute
   ProfileRoute: typeof ProfileRoute
   PuzzlesRoute: typeof PuzzlesRoute
+  RedeemRoute: typeof RedeemRoute
   StalkerRoute: typeof StalkerRoute
   TwinRoute: typeof TwinRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -241,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StalkerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redeem': {
+      id: '/redeem'
+      path: '/redeem'
+      fullPath: '/redeem'
+      preLoaderRoute: typeof RedeemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/puzzles': {
       id: '/puzzles'
       path: '/puzzles'
@@ -255,11 +327,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/premium': {
+      id: '/premium'
+      path: '/premium'
+      fullPath: '/premium'
+      preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/play': {
       id: '/play'
       path: '/play'
       fullPath: '/play'
       preLoaderRoute: typeof PlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payment': {
+      id: '/payment'
+      path: '/payment'
+      fullPath: '/payment'
+      preLoaderRoute: typeof PaymentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leaderboard': {
@@ -318,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -337,6 +437,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
   CoachRoute: CoachRoute,
@@ -345,9 +446,13 @@ const rootRouteChildren: RootRouteChildren = {
   ImportRoute: ImportRoute,
   InsightsRoute: InsightsRoute,
   LeaderboardRoute: LeaderboardRoute,
+  NotificationsRoute: NotificationsRoute,
+  PaymentRoute: PaymentRoute,
   PlayRoute: PlayRoute,
+  PremiumRoute: PremiumRoute,
   ProfileRoute: ProfileRoute,
   PuzzlesRoute: PuzzlesRoute,
+  RedeemRoute: RedeemRoute,
   StalkerRoute: StalkerRoute,
   TwinRoute: TwinRoute,
   UUsernameRoute: UUsernameRoute,
