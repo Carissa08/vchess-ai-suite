@@ -10,13 +10,15 @@ import { StalkerCard } from "@/components/StalkerCard";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
-import { Download, Loader2, Copy, ExternalLink, Camera, Trash2, Trophy, BookOpenCheck } from "lucide-react";
+import { Download, Loader2, Copy, ExternalLink, Camera, Trash2, Trophy, BookOpenCheck, Crown, Gift, ShieldCheck } from "lucide-react";
+import { usePremium, tierBadge } from "@/lib/premium";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
   const { t, lang } = useI18n();
   const { user, loading } = useAuth();
+  const { tier, expiresAt, isAdmin } = usePremium();
   const nav = useNavigate();
   const [profile, setProfile] = useState<any>(null);
   const [savedGames, setSavedGames] = useState<any[]>([]);
@@ -131,7 +133,19 @@ function ProfilePage() {
           </div>
           <div className="flex-1">
             <div className="text-xs font-mono text-muted-foreground uppercase tracking-widest">@{profile.username}</div>
-            <h1 className="text-3xl sm:text-4xl font-bold">{profile.display_name || profile.username}</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2 flex-wrap">
+              {profile.display_name || profile.username}
+              <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border border-border bg-secondary/40 ${tierBadge(tier).color}`}
+                title={`Premium ${tierBadge(tier).label}${expiresAt ? " · sampai " + new Date(expiresAt).toLocaleDateString() : " · permanen"}`}>
+                <span>{tierBadge(tier).icon}</span><span className="font-mono uppercase text-xs">{tierBadge(tier).label}</span>
+              </span>
+              {isAdmin && <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/40"><ShieldCheck className="size-3" /> ADMIN</span>}
+            </h1>
+            <div className="mt-2 flex gap-2 text-xs">
+              <Link to="/premium" className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/40 px-3 py-1 hover:bg-secondary/60"><Crown className="size-3" /> Upgrade</Link>
+              <Link to="/redeem" className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/40 px-3 py-1 hover:bg-secondary/60"><Gift className="size-3" /> Redeem</Link>
+              {isAdmin && <Link to="/admin" className="inline-flex items-center gap-1 rounded-full border border-primary/60 bg-primary/10 px-3 py-1 text-primary"><ShieldCheck className="size-3" /> Admin</Link>}
+            </div>
           </div>
           <Link to="/u/$username" params={{ username: profile.username }} className="text-sm text-[var(--cyan)] inline-flex items-center gap-1">
             <ExternalLink className="size-4" /> /u/{profile.username}
