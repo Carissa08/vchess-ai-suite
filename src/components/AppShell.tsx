@@ -88,6 +88,26 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             {user ? (
               <>
+                <button onClick={() => nav({ to: "/premium" })}
+                  className={`hidden sm:inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full border border-border bg-secondary/40 hover:bg-secondary/60 ${badge.color}`}
+                  title={`Premium ${badge.label}`}>
+                  <span>{badge.icon}</span><span className="font-mono uppercase">{badge.label}</span>
+                </button>
+                {tier === "free" && (
+                  <Button variant="outline" size="sm" onClick={() => nav({ to: "/premium" })} className="hidden md:inline-flex gap-1">
+                    <Crown className="size-4 text-[var(--amber,#fbbf24)]" /> Upgrade
+                  </Button>
+                )}
+                {isAdmin && (
+                  <Button variant="ghost" size="icon" onClick={() => nav({ to: "/admin" })} title="Admin">
+                    <ShieldCheck className="size-4 text-primary" />
+                  </Button>
+                )}
+                <button onClick={() => nav({ to: "/notifications" })}
+                  className="relative inline-flex items-center justify-center w-9 h-9 rounded-md hover:bg-secondary/40" title="Notifikasi">
+                  <Bell className="size-4" />
+                  {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] text-[10px] rounded-full bg-[var(--magenta)] text-background grid place-items-center px-1">{unread > 9 ? "9+" : unread}</span>}
+                </button>
                 <Button variant="ghost" size="sm" onClick={() => nav({ to: "/profile" })}>
                   <User2 className="size-4" /> {t("nav_profile")}
                 </Button>
