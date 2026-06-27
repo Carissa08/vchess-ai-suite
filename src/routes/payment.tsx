@@ -71,7 +71,7 @@ function PaymentPage() {
     setSubmitting(false);
     if (error) { toast.error(error.message); return; }
     const verifyUrl = `${window.location.origin}/admin?verify=${data.verification_token}`;
-    const msg = `Halo Admin VClip AI, saya ingin berlangganan paket ${b.label} (${cycle}). Username: ${username}. Email: ${user.email}. Nominal: ${fmtIDR(amount)}. Link verifikasi (untuk admin): ${verifyUrl}`;
+    const msg = `Halo Admin VChess AI, saya ingin berlangganan paket ${b.label}. Username saya: ${username}. Mohon informasi pembayaran.\n\n— Detail —\nSiklus: ${cycle === "yearly" ? "Tahunan" : "Bulanan"}\nNominal: ${fmtIDR(amount)}\nEmail: ${user.email}\nLink verifikasi (admin): ${verifyUrl}`;
     window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank");
     toast.success("Permintaan dibuat. Lanjutkan ke WhatsApp.");
   };

@@ -95,6 +95,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
 
   const verify = async (row: PaymentReq, action: "verified" | "rejected") => {
     if (action === "verified") {
+      if (!confirm(`Verifikasi & aktifkan ${row.tier} (${row.duration}) untuk @${row.username}?`)) return;
       const duration = row.duration;
       let expires: string | null = null;
       if (duration === "monthly") expires = new Date(Date.now() + 30 * 86400000).toISOString();
@@ -108,6 +109,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
         user_id: row.user_id, title: "Premium Aktif!", body: `Paket ${row.tier} (${duration}) Anda telah diaktifkan oleh admin.`, kind: "success",
       });
     } else {
+      if (!confirm(`Tolak permintaan ${row.tier} dari @${row.username}?`)) return;
       await supabase.from("notifications").insert({
         user_id: row.user_id, title: "Pembayaran Ditolak", body: `Permintaan ${row.tier} ditolak. Hubungi admin via WhatsApp.`, kind: "error",
       });
@@ -120,6 +122,22 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
     load();
   };
 
+  const undo = async (row: PaymentReq) => {
+    if (!confirm(`Batalkan status "${row.status}" untuk @${row.username}? Premium tidak akan dicabut otomatis — kembalikan ke pending agar bisa diproses ulang.`)) return;
+    const { error } = await supabase.from("payment_requests").update({ status: "pending", verified_at: null }).eq("id", row.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Dikembalikan ke pending");
+    load();
+  };
+
+  const del = async (row: PaymentReq) => {
+    if (!confirm(`HAPUS permanen request ini (@${row.username} – ${row.tier})? Aksi tidak bisa dibatalkan.`)) return;
+    const { error } = await supabase.from("payment_requests").delete().eq("id", row.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Dihapus");
+    load();
+  };
+
   const filtered = items.filter(i => filter === "all" ? true : i.status === filter);
   const focused = focusToken ? items.find(i => i.verification_token === focusToken) : null;
 
@@ -128,7 +146,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
       {focused && (
         <Card className="p-4 border-primary/60">
           <div className="text-xs text-[var(--cyan)] font-mono mb-2">VERIFIKASI VIA LINK</div>
-          <PaymentRow row={focused} onAction={verify} />
+          <PaymentRow row={focused} onAction={verify} onUndo={undo} onDelete={del} />
         </Card>
       )}
       <div className="flex items-center gap-2">
@@ -141,14 +159,19 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
       {loading ? <div className="text-sm text-muted-foreground p-6">Memuat…</div> : (
         <div className="space-y-2">
           {filtered.length === 0 && <Card className="p-6 text-center text-sm text-muted-foreground">Tidak ada data.</Card>}
-          {filtered.map(row => <PaymentRow key={row.id} row={row} onAction={verify} />)}
+          {filtered.map(row => <PaymentRow key={row.id} row={row} onAction={verify} onUndo={undo} onDelete={del} />)}
         </div>
       )}
     </div>
   );
 }
 
-function PaymentRow({ row, onAction }: { row: PaymentReq; onAction: (r: PaymentReq, a: "verified" | "rejected") => void }) {
+function PaymentRow({ row, onAction, onUndo, onDelete }: {
+  row: PaymentReq;
+  onAction: (r: PaymentReq, a: "verified" | "rejected") => void;
+  onUndo: (r: PaymentReq) => void;
+  onDelete: (r: PaymentReq) => void;
+}) {
   const b = tierBadge(row.tier);
   return (
     <Card className="p-4">
@@ -168,12 +191,19 @@ function PaymentRow({ row, onAction }: { row: PaymentReq; onAction: (r: PaymentR
             <div>Dibuat: {new Date(row.created_at).toLocaleString()}</div>
           </div>
         </div>
-        {row.status === "pending" && (
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => onAction(row, "verified")}><Check className="size-4" /> Verifikasi & Aktifkan</Button>
-            <Button size="sm" variant="destructive" onClick={() => onAction(row, "rejected")}><X className="size-4" /> Tolak</Button>
-          </div>
-        )}
+        <div className="flex gap-2 flex-wrap justify-end">
+          {row.status === "pending" ? (
+            <>
+              <Button size="sm" onClick={() => onAction(row, "verified")}><Check className="size-4" /> Verifikasi</Button>
+              <Button size="sm" variant="destructive" onClick={() => onAction(row, "rejected")}><X className="size-4" /> Tolak</Button>
+            </>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => onUndo(row)} title="Kembalikan ke pending jika salah pencet">↩ Undo</Button>
+          )}
+          <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => onDelete(row)} title="Hapus permanen">
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
       </div>
     </Card>
   );

@@ -121,8 +121,8 @@ body {
 }
 
 /* Chess board styling — pure black/white, crisp */
-.cb-square-light { background: oklch(0.97 0 0); }
-.cb-square-dark  { background: oklch(0.18 0.01 270); }
+.cb-square-light { background: #eeeed2; }
+.cb-square-dark  { background: #769656; }
 .cb-piece { font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', system-ui, sans-serif; line-height: 1; }
 
 @keyframes pulse-ring {
