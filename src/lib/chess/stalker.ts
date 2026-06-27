@@ -45,7 +45,15 @@ export function computeStalker(games: RecentGame[], myUsername: string): Stalker
     if (outcome === "L") { streak++; maxLossStreak = Math.max(maxLossStreak, streak); }
     else streak = 0;
 
-    const key = (g.opening || "Unknown").split(":")[0].trim().slice(0, 40);
+    // Clean opening: strip URLs (Chess.com sometimes returns ECO URL only), filter junk
+    let rawOpening = (g.opening || "").trim();
+    if (/^https?:\/\//i.test(rawOpening)) {
+      // Try to derive a friendly name from the URL slug (e.g. .../openings/Sicilian-Defense)
+      const m = rawOpening.match(/\/openings?\/([^/?#]+)/i);
+      rawOpening = m ? decodeURIComponent(m[1]).replace(/[-_]+/g, " ") : "";
+    }
+    if (!rawOpening || rawOpening.toLowerCase() === "unknown") rawOpening = "Unclassified";
+    const key = rawOpening.split(":")[0].trim().slice(0, 40);
     const cur = openings.get(key) || { wins: 0, losses: 0, draws: 0 };
     if (outcome === "W") cur.wins++; else if (outcome === "L") cur.losses++; else cur.draws++;
     openings.set(key, cur);

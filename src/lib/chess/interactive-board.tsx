@@ -73,7 +73,7 @@ export function InteractiveBoard({
     <div
       ref={boardRef}
       className={`relative inline-block rounded-lg overflow-hidden ring-1 ring-border shadow-2xl select-none ${className}`}
-      style={{ width: size, height: size, background: "#000" }}
+      style={{ width: size, height: size, background: "#312e2b", padding: 2, borderRadius: 6 }}
     >
       <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
         {ranks.map((rIdx) =>
