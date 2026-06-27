@@ -12,9 +12,10 @@ import { reviewGame } from "@/lib/ai.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertTriangle } from "lucide-react";
+import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertTriangle, BookOpen } from "lucide-react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Chess } from "chess.js";
+import { AccuracyGlossary } from "@/components/AccuracyGlossary";
 
 export const Route = createFileRoute("/analyze")({
   component: Analyze,
@@ -259,10 +260,22 @@ function Analyze() {
                     <div className="text-sm text-muted-foreground">{t("empty")}</div>
                   )}
                 </div>
+
+                <details className="glass p-4 group" open>
+                  <summary className="cursor-pointer text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1 list-none">
+                    <BookOpen className="size-3 text-[var(--cyan)]" /> {lang === "id" ? "Legenda Akurasi" : "Accuracy Glossary"}
+                    <span className="ml-auto text-[10px] opacity-60 group-open:hidden">tampilkan</span>
+                    <span className="ml-auto text-[10px] opacity-60 hidden group-open:inline">sembunyikan</span>
+                  </summary>
+                  <div className="mt-3"><AccuracyGlossary /></div>
+                </details>
               </>
             ) : (
-              <div className="glass p-10 text-center text-muted-foreground">
-                {lang === "id" ? "Tempel PGN dan klik Jalankan Analisis untuk memulai." : "Paste a PGN and click Run Analysis to start."}
+              <div className="space-y-4">
+                <div className="glass p-10 text-center text-muted-foreground">
+                  {lang === "id" ? "Tempel PGN dan klik Jalankan Analisis untuk memulai." : "Paste a PGN and click Run Analysis to start."}
+                </div>
+                <AccuracyGlossary />
               </div>
             )}
           </div>
