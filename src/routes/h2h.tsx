@@ -88,6 +88,7 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
 
   return (
     <AppShell>
+      <TierGuard min="bronze" featureName="Head-to-Head">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
         <header>
           <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
@@ -152,6 +153,7 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
           </div>
         )}
       </div>
+      </TierGuard>
     </AppShell>
   );
 }
