@@ -182,6 +182,20 @@ function InsightsPage() {
               </div>
             </div>
 
+            {phaseAcc && (
+              <div className="glass p-5 space-y-4">
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{lang==="id"?"Akurasi & Tactical Awareness per Fase":"Accuracy & Tactical Awareness per Phase"}</div>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <PhaseBar label="Opening" mine={phaseAcc.opening} peer={PEERS.acc_opening} />
+                  <PhaseBar label="Middlegame" mine={phaseAcc.middle} peer={PEERS.acc_mid} />
+                  <PhaseBar label="Endgame" mine={phaseAcc.end} peer={PEERS.acc_end} />
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  Peer baseline diestimasi dari pemain dengan rating serupa. Badge hijau = di atas peers, kuning = setara, merah = di bawah peers.
+                </div>
+              </div>
+            )}
+
             <div className="text-xs text-muted-foreground font-mono">{games.length} games sampled · {lang==="id"?"dari 2 bulan terakhir":"from last ~2 months"}</div>
           </>
         )}
