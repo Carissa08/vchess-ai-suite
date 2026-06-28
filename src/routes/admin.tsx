@@ -295,8 +295,8 @@ function CodesTab({ adminId, adminEmail }: { adminId: string; adminEmail: string
               <div className="text-xs text-muted-foreground">tier: {c.grants_tier} · durasi: {c.duration_days ?? "∞"}d · {c.uses_count}/{c.max_uses ?? "∞"} uses · {c.active ? "aktif" : "nonaktif"}</div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => toggle(c.id, !c.active)}>{c.active ? "Nonaktifkan" : "Aktifkan"}</Button>
-              <Button size="sm" variant="destructive" onClick={() => del(c.id)}><Trash2 className="size-4" /></Button>
+              <Button size="sm" variant="outline" onClick={() => toggle(c.id, !c.active, c.label)}>{c.active ? "Nonaktifkan" : "Aktifkan"}</Button>
+              <Button size="sm" variant="destructive" onClick={() => del(c.id, c.label)}><Trash2 className="size-4" /></Button>
             </div>
           </Card>
         ))}
