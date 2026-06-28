@@ -70,6 +70,7 @@ function Coach() {
 
   return (
     <AppShell>
+      <TierGuard min="bronze" featureName="AI Coach">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-4">
         <header>
           <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Brain className="size-7 text-[var(--cyan)]" /> {t("coach_title")}</h1>
