@@ -386,3 +386,72 @@ function SettingsTab() {
     </div>
   );
 }
+
+type AuditEntry = {
+  id: string; admin_id: string; admin_email: string | null; action: string;
+  target_kind: string; target_id: string | null; target_label: string | null;
+  result: string; details: unknown; created_at: string;
+};
+
+function AuditTab() {
+  const [items, setItems] = useState<AuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [actionFilter, setActionFilter] = useState<string>("all");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(500);
+    setItems((data as AuditEntry[]) ?? []);
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const actions = Array.from(new Set(items.map(i => i.action))).sort();
+  const filtered = items.filter(i => {
+    if (actionFilter !== "all" && i.action !== actionFilter) return false;
+    if (!q.trim()) return true;
+    const ql = q.toLowerCase();
+    return (i.admin_email ?? "").toLowerCase().includes(ql)
+      || (i.target_label ?? "").toLowerCase().includes(ql)
+      || (i.target_id ?? "").toLowerCase().includes(ql)
+      || i.action.toLowerCase().includes(ql);
+  });
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-3 flex flex-wrap items-center gap-2">
+        <Input placeholder="Cari email / target / action…" value={q} onChange={e => setQ(e.target.value)} className="max-w-xs" />
+        <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="h-9 rounded-md border border-border bg-background px-2 text-sm">
+          <option value="all">Semua aksi</option>
+          {actions.map(a => <option key={a} value={a}>{a}</option>)}
+        </select>
+        <Button variant="ghost" size="sm" onClick={load} className="ml-auto">Refresh</Button>
+        <Badge variant="outline">{filtered.length} entri</Badge>
+      </Card>
+
+      {loading ? <div className="text-sm text-muted-foreground p-6 text-center">Memuat…</div> : (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-secondary/40 text-[10px] uppercase tracking-widest text-muted-foreground">
+              <tr><th className="text-left p-2">Waktu</th><th className="text-left p-2">Admin</th><th className="text-left p-2">Aksi</th><th className="text-left p-2">Target</th><th className="text-left p-2">Hasil</th><th className="text-left p-2">Detail</th></tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Belum ada audit entry.</td></tr>}
+              {filtered.map(r => (
+                <tr key={r.id} className="border-t border-border/60 align-top">
+                  <td className="p-2 font-mono whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="p-2">{r.admin_email ?? r.admin_id.slice(0,8)+"…"}</td>
+                  <td className="p-2 font-mono">{r.action}</td>
+                  <td className="p-2"><div>{r.target_label ?? "—"}</div><div className="text-[10px] text-muted-foreground font-mono">{r.target_kind}{r.target_id ? ` · ${r.target_id.slice(0,8)}…` : ""}</div></td>
+                  <td className="p-2"><Badge variant={r.result === "success" ? "default" : "destructive"} className="text-[10px]">{r.result}</Badge></td>
+                  <td className="p-2 max-w-[260px]"><pre className="text-[10px] whitespace-pre-wrap break-words text-muted-foreground">{r.details ? JSON.stringify(r.details) : "—"}</pre></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}
