@@ -251,17 +251,20 @@ function CodesTab({ adminId, adminEmail }: { adminId: string; adminEmail: string
       single_use_per_user: true, active: true,
     });
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "create_redeem_code", target_kind: "redeem_code", target_label: label, details: { tier, duration_days: days || null, max_uses: maxUses || null } });
     toast.success(`Kode "${code}" dibuat`);
     setCode(""); load();
   };
 
-  const toggle = async (id: string, active: boolean) => {
+  const toggle = async (id: string, active: boolean, lbl: string) => {
     await supabase.from("redeem_codes").update({ active }).eq("id", id);
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: active ? "activate_redeem_code" : "deactivate_redeem_code", target_kind: "redeem_code", target_id: id, target_label: lbl });
     load();
   };
-  const del = async (id: string) => {
+  const del = async (id: string, lbl: string) => {
     if (!confirm("Hapus kode?")) return;
     await supabase.from("redeem_codes").delete().eq("id", id);
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "delete_redeem_code", target_kind: "redeem_code", target_id: id, target_label: lbl });
     load();
   };
 
