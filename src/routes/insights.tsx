@@ -216,6 +216,25 @@ function Stat({ label, value, icon: Icon, color = "muted-foreground", hint }: { 
   );
 }
 
+function PhaseBar({ label, mine, peer }: { label: string; mine: number; peer: number }) {
+  const diff = mine - peer;
+  const tone = diff > 3 ? "var(--success)" : diff < -3 ? "var(--danger)" : "var(--cyan)";
+  return (
+    <div className="bg-secondary/30 rounded-lg p-3 space-y-1.5">
+      <div className="flex items-center justify-between">
+        <div className="text-sm font-semibold">{label}</div>
+        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded" style={{ background: `color-mix(in oklab, ${tone} 25%, transparent)`, color: tone }}>
+          {diff >= 0 ? "+" : ""}{diff.toFixed(1)} vs peers
+        </span>
+      </div>
+      <div className="text-xs font-mono">{mine.toFixed(1)}% <span className="text-muted-foreground">vs {peer.toFixed(1)}%</span></div>
+      <div className="h-1.5 rounded-full bg-background/60 overflow-hidden">
+        <div className="h-full" style={{ width: `${Math.min(100, mine)}%`, background: tone }} />
+      </div>
+    </div>
+  );
+}
+
 function RepBars({ list }: { list: any[] }) {
   const max = Math.max(1, ...list.map(r => r.count));
   return (
