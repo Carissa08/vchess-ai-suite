@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Send, Loader2, Brain } from "lucide-react";
+import { TierGuard } from "@/components/TierGuard";
 
 export const Route = createFileRoute("/coach")({ component: Coach });
 
@@ -131,6 +132,7 @@ function Coach() {
           </div>
         </div>
       </div>
+      </TierGuard>
     </AppShell>
   );
 }
