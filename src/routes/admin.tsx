@@ -11,8 +11,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { usePremium, tierBadge, type Tier } from "@/lib/premium";
 import { toast } from "sonner";
-import { ShieldCheck, Check, X, Loader2, Plus, Trash2 } from "lucide-react";
+import { ShieldCheck, Check, X, Loader2, Plus, Trash2, FileSearch } from "lucide-react";
 import { z } from "zod";
+import { logAdminAction } from "@/lib/admin-audit";
 
 const search = z.object({ verify: z.string().optional() });
 
@@ -67,11 +68,13 @@ function AdminPage() {
             <TabsTrigger value="payments">Pembayaran</TabsTrigger>
             <TabsTrigger value="codes">Redeem Codes</TabsTrigger>
             <TabsTrigger value="users">User & Premium</TabsTrigger>
+            <TabsTrigger value="audit"><FileSearch className="size-3.5 mr-1" /> Audit Log</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
-          <TabsContent value="payments" className="mt-4"><PaymentsTab focusToken={verify ?? null} /></TabsContent>
-          <TabsContent value="codes" className="mt-4"><CodesTab /></TabsContent>
+          <TabsContent value="payments" className="mt-4"><PaymentsTab focusToken={verify ?? null} adminId={user!.id} adminEmail={user!.email ?? null} /></TabsContent>
+          <TabsContent value="codes" className="mt-4"><CodesTab adminId={user!.id} adminEmail={user!.email ?? null} /></TabsContent>
           <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
+          <TabsContent value="audit" className="mt-4"><AuditTab /></TabsContent>
           <TabsContent value="settings" className="mt-4"><SettingsTab /></TabsContent>
         </Tabs>
       </section>
