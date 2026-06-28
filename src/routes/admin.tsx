@@ -82,7 +82,7 @@ function AdminPage() {
   );
 }
 
-function PaymentsTab({ focusToken }: { focusToken: string | null }) {
+function PaymentsTab({ focusToken, adminId, adminEmail }: { focusToken: string | null; adminId: string; adminEmail: string | null }) {
   const [items, setItems] = useState<PaymentReq[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "pending" | "verified" | "rejected">("pending");
@@ -107,20 +107,31 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
         user_id: row.user_id, tier: row.tier, expires_at: expires, started_at: new Date().toISOString(),
         source: `payment:${row.id}`, updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
-      if (subErr) { toast.error(subErr.message); return; }
+      if (subErr) {
+        toast.error(subErr.message);
+        await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "verify_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, result: "failed", details: { error: subErr.message } });
+        return;
+      }
       await supabase.from("notifications").insert({
         user_id: row.user_id, title: "Premium Aktif!", body: `Paket ${row.tier} (${duration}) Anda telah diaktifkan oleh admin.`, kind: "success",
+        related_kind: "payment", related_id: row.id, action_url: "/profile",
       });
     } else {
       if (!confirm(`Tolak permintaan ${row.tier} dari @${row.username}?`)) return;
       await supabase.from("notifications").insert({
         user_id: row.user_id, title: "Pembayaran Ditolak", body: `Permintaan ${row.tier} ditolak. Hubungi admin via WhatsApp.`, kind: "error",
+        related_kind: "payment", related_id: row.id, action_url: "/payment",
       });
     }
     const { error } = await supabase.from("payment_requests").update({
-      status: action, verified_at: new Date().toISOString(),
+      status: action, verified_at: new Date().toISOString(), verified_by: adminId,
     }).eq("id", row.id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: `${action}_payment`, target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, result: "failed", details: { error: error.message } });
+      return;
+    }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: action === "verified" ? "verify_payment" : "reject_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, details: { amount_idr: row.amount_idr } });
     toast.success(action === "verified" ? "Diverifikasi & Premium aktif" : "Ditolak");
     load();
   };
@@ -129,6 +140,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
     if (!confirm(`Batalkan status "${row.status}" untuk @${row.username}? Premium tidak akan dicabut otomatis — kembalikan ke pending agar bisa diproses ulang.`)) return;
     const { error } = await supabase.from("payment_requests").update({ status: "pending", verified_at: null }).eq("id", row.id);
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "undo_payment_status", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username}`, details: { from: row.status, to: "pending" } });
     toast.success("Dikembalikan ke pending");
     load();
   };
@@ -137,6 +149,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
     if (!confirm(`HAPUS permanen request ini (@${row.username} – ${row.tier})? Aksi tidak bisa dibatalkan.`)) return;
     const { error } = await supabase.from("payment_requests").delete().eq("id", row.id);
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "delete_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, details: { amount_idr: row.amount_idr, prev_status: row.status } });
     toast.success("Dihapus");
     load();
   };
@@ -212,7 +225,7 @@ function PaymentRow({ row, onAction, onUndo, onDelete }: {
   );
 }
 
-function CodesTab() {
+function CodesTab({ adminId, adminEmail }: { adminId: string; adminEmail: string | null }) {
   const [items, setItems] = useState<RedeemCode[]>([]);
   const [code, setCode] = useState("");
   const [label, setLabel] = useState("PROMO");
