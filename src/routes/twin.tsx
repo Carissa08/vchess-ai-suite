@@ -12,6 +12,7 @@ import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Bot, Brain, Copy, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { ReplayActions } from "@/components/ReplayActions";
+import { TierGuard } from "@/components/TierGuard";
 
 export const Route = createFileRoute("/twin")({ component: TwinPage });
 
@@ -118,6 +119,7 @@ function TwinPage() {
 
   return (
     <AppShell>
+      <TierGuard min="gold" featureName="Twin Bot">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
         <header>
           <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Bot className="size-7 text-[var(--cyan)]" /> {lang==="id"?"Latih Kembaran AI Lawanmu":"Train vs Opponent's AI Twin"}</h1>
@@ -212,6 +214,7 @@ function TwinPage() {
           </div>
         )}
       </div>
+      </TierGuard>
     </AppShell>
   );
 }

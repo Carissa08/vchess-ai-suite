@@ -44,6 +44,45 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_email: string | null
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          result: string
+          target_id: string | null
+          target_kind: string
+          target_label: string | null
+        }
+        Insert: {
+          action: string
+          admin_email?: string | null
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          result?: string
+          target_id?: string | null
+          target_kind: string
+          target_label?: string | null
+        }
+        Update: {
+          action?: string
+          admin_email?: string | null
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          result?: string
+          target_id?: string | null
+          target_kind?: string
+          target_label?: string | null
+        }
+        Relationships: []
+      }
       admin_settings: {
         Row: {
           key: string
@@ -127,29 +166,38 @@ export type Database = {
       }
       notifications: {
         Row: {
+          action_url: string | null
           body: string | null
           created_at: string
           id: string
           kind: string
           read: boolean
+          related_id: string | null
+          related_kind: string | null
           title: string
           user_id: string
         }
         Insert: {
+          action_url?: string | null
           body?: string | null
           created_at?: string
           id?: string
           kind?: string
           read?: boolean
+          related_id?: string | null
+          related_kind?: string | null
           title: string
           user_id: string
         }
         Update: {
+          action_url?: string | null
           body?: string | null
           created_at?: string
           id?: string
           kind?: string
           read?: boolean
+          related_id?: string | null
+          related_kind?: string | null
           title?: string
           user_id?: string
         }

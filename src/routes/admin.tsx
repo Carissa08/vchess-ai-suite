@@ -11,8 +11,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { usePremium, tierBadge, type Tier } from "@/lib/premium";
 import { toast } from "sonner";
-import { ShieldCheck, Check, X, Loader2, Plus, Trash2 } from "lucide-react";
+import { ShieldCheck, Check, X, Loader2, Plus, Trash2, FileSearch } from "lucide-react";
 import { z } from "zod";
+import { logAdminAction } from "@/lib/admin-audit";
 
 const search = z.object({ verify: z.string().optional() });
 
@@ -67,11 +68,13 @@ function AdminPage() {
             <TabsTrigger value="payments">Pembayaran</TabsTrigger>
             <TabsTrigger value="codes">Redeem Codes</TabsTrigger>
             <TabsTrigger value="users">User & Premium</TabsTrigger>
+            <TabsTrigger value="audit"><FileSearch className="size-3.5 mr-1" /> Audit Log</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
-          <TabsContent value="payments" className="mt-4"><PaymentsTab focusToken={verify ?? null} /></TabsContent>
-          <TabsContent value="codes" className="mt-4"><CodesTab /></TabsContent>
+          <TabsContent value="payments" className="mt-4"><PaymentsTab focusToken={verify ?? null} adminId={user!.id} adminEmail={user!.email ?? null} /></TabsContent>
+          <TabsContent value="codes" className="mt-4"><CodesTab adminId={user!.id} adminEmail={user!.email ?? null} /></TabsContent>
           <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
+          <TabsContent value="audit" className="mt-4"><AuditTab /></TabsContent>
           <TabsContent value="settings" className="mt-4"><SettingsTab /></TabsContent>
         </Tabs>
       </section>
@@ -79,7 +82,7 @@ function AdminPage() {
   );
 }
 
-function PaymentsTab({ focusToken }: { focusToken: string | null }) {
+function PaymentsTab({ focusToken, adminId, adminEmail }: { focusToken: string | null; adminId: string; adminEmail: string | null }) {
   const [items, setItems] = useState<PaymentReq[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "pending" | "verified" | "rejected">("pending");
@@ -104,20 +107,31 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
         user_id: row.user_id, tier: row.tier, expires_at: expires, started_at: new Date().toISOString(),
         source: `payment:${row.id}`, updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
-      if (subErr) { toast.error(subErr.message); return; }
+      if (subErr) {
+        toast.error(subErr.message);
+        await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "verify_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, result: "failed", details: { error: subErr.message } });
+        return;
+      }
       await supabase.from("notifications").insert({
         user_id: row.user_id, title: "Premium Aktif!", body: `Paket ${row.tier} (${duration}) Anda telah diaktifkan oleh admin.`, kind: "success",
+        related_kind: "payment", related_id: row.id, action_url: "/profile",
       });
     } else {
       if (!confirm(`Tolak permintaan ${row.tier} dari @${row.username}?`)) return;
       await supabase.from("notifications").insert({
         user_id: row.user_id, title: "Pembayaran Ditolak", body: `Permintaan ${row.tier} ditolak. Hubungi admin via WhatsApp.`, kind: "error",
+        related_kind: "payment", related_id: row.id, action_url: "/payment",
       });
     }
     const { error } = await supabase.from("payment_requests").update({
-      status: action, verified_at: new Date().toISOString(),
+      status: action, verified_at: new Date().toISOString(), verified_by: adminId,
     }).eq("id", row.id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: `${action}_payment`, target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, result: "failed", details: { error: error.message } });
+      return;
+    }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: action === "verified" ? "verify_payment" : "reject_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, details: { amount_idr: row.amount_idr } });
     toast.success(action === "verified" ? "Diverifikasi & Premium aktif" : "Ditolak");
     load();
   };
@@ -126,6 +140,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
     if (!confirm(`Batalkan status "${row.status}" untuk @${row.username}? Premium tidak akan dicabut otomatis — kembalikan ke pending agar bisa diproses ulang.`)) return;
     const { error } = await supabase.from("payment_requests").update({ status: "pending", verified_at: null }).eq("id", row.id);
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "undo_payment_status", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username}`, details: { from: row.status, to: "pending" } });
     toast.success("Dikembalikan ke pending");
     load();
   };
@@ -134,6 +149,7 @@ function PaymentsTab({ focusToken }: { focusToken: string | null }) {
     if (!confirm(`HAPUS permanen request ini (@${row.username} – ${row.tier})? Aksi tidak bisa dibatalkan.`)) return;
     const { error } = await supabase.from("payment_requests").delete().eq("id", row.id);
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "delete_payment", target_kind: "payment_request", target_id: row.id, target_label: `@${row.username} ${row.tier}/${row.duration}`, details: { amount_idr: row.amount_idr, prev_status: row.status } });
     toast.success("Dihapus");
     load();
   };
@@ -209,7 +225,7 @@ function PaymentRow({ row, onAction, onUndo, onDelete }: {
   );
 }
 
-function CodesTab() {
+function CodesTab({ adminId, adminEmail }: { adminId: string; adminEmail: string | null }) {
   const [items, setItems] = useState<RedeemCode[]>([]);
   const [code, setCode] = useState("");
   const [label, setLabel] = useState("PROMO");
@@ -235,17 +251,20 @@ function CodesTab() {
       single_use_per_user: true, active: true,
     });
     if (error) { toast.error(error.message); return; }
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "create_redeem_code", target_kind: "redeem_code", target_label: label, details: { tier, duration_days: days || null, max_uses: maxUses || null } });
     toast.success(`Kode "${code}" dibuat`);
     setCode(""); load();
   };
 
-  const toggle = async (id: string, active: boolean) => {
+  const toggle = async (id: string, active: boolean, lbl: string) => {
     await supabase.from("redeem_codes").update({ active }).eq("id", id);
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: active ? "activate_redeem_code" : "deactivate_redeem_code", target_kind: "redeem_code", target_id: id, target_label: lbl });
     load();
   };
-  const del = async (id: string) => {
+  const del = async (id: string, lbl: string) => {
     if (!confirm("Hapus kode?")) return;
     await supabase.from("redeem_codes").delete().eq("id", id);
+    await logAdminAction({ admin_id: adminId, admin_email: adminEmail, action: "delete_redeem_code", target_kind: "redeem_code", target_id: id, target_label: lbl });
     load();
   };
 
@@ -276,8 +295,8 @@ function CodesTab() {
               <div className="text-xs text-muted-foreground">tier: {c.grants_tier} · durasi: {c.duration_days ?? "∞"}d · {c.uses_count}/{c.max_uses ?? "∞"} uses · {c.active ? "aktif" : "nonaktif"}</div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => toggle(c.id, !c.active)}>{c.active ? "Nonaktifkan" : "Aktifkan"}</Button>
-              <Button size="sm" variant="destructive" onClick={() => del(c.id)}><Trash2 className="size-4" /></Button>
+              <Button size="sm" variant="outline" onClick={() => toggle(c.id, !c.active, c.label)}>{c.active ? "Nonaktifkan" : "Aktifkan"}</Button>
+              <Button size="sm" variant="destructive" onClick={() => del(c.id, c.label)}><Trash2 className="size-4" /></Button>
             </div>
           </Card>
         ))}
@@ -364,6 +383,75 @@ function SettingsTab() {
         })}
         <Button onClick={() => save("prices", prices)}>Simpan Harga</Button>
       </Card>
+    </div>
+  );
+}
+
+type AuditEntry = {
+  id: string; admin_id: string; admin_email: string | null; action: string;
+  target_kind: string; target_id: string | null; target_label: string | null;
+  result: string; details: unknown; created_at: string;
+};
+
+function AuditTab() {
+  const [items, setItems] = useState<AuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [actionFilter, setActionFilter] = useState<string>("all");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(500);
+    setItems((data as AuditEntry[]) ?? []);
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const actions = Array.from(new Set(items.map(i => i.action))).sort();
+  const filtered = items.filter(i => {
+    if (actionFilter !== "all" && i.action !== actionFilter) return false;
+    if (!q.trim()) return true;
+    const ql = q.toLowerCase();
+    return (i.admin_email ?? "").toLowerCase().includes(ql)
+      || (i.target_label ?? "").toLowerCase().includes(ql)
+      || (i.target_id ?? "").toLowerCase().includes(ql)
+      || i.action.toLowerCase().includes(ql);
+  });
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-3 flex flex-wrap items-center gap-2">
+        <Input placeholder="Cari email / target / action…" value={q} onChange={e => setQ(e.target.value)} className="max-w-xs" />
+        <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="h-9 rounded-md border border-border bg-background px-2 text-sm">
+          <option value="all">Semua aksi</option>
+          {actions.map(a => <option key={a} value={a}>{a}</option>)}
+        </select>
+        <Button variant="ghost" size="sm" onClick={load} className="ml-auto">Refresh</Button>
+        <Badge variant="outline">{filtered.length} entri</Badge>
+      </Card>
+
+      {loading ? <div className="text-sm text-muted-foreground p-6 text-center">Memuat…</div> : (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-secondary/40 text-[10px] uppercase tracking-widest text-muted-foreground">
+              <tr><th className="text-left p-2">Waktu</th><th className="text-left p-2">Admin</th><th className="text-left p-2">Aksi</th><th className="text-left p-2">Target</th><th className="text-left p-2">Hasil</th><th className="text-left p-2">Detail</th></tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Belum ada audit entry.</td></tr>}
+              {filtered.map(r => (
+                <tr key={r.id} className="border-t border-border/60 align-top">
+                  <td className="p-2 font-mono whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="p-2">{r.admin_email ?? r.admin_id.slice(0,8)+"…"}</td>
+                  <td className="p-2 font-mono">{r.action}</td>
+                  <td className="p-2"><div>{r.target_label ?? "—"}</div><div className="text-[10px] text-muted-foreground font-mono">{r.target_kind}{r.target_id ? ` · ${r.target_id.slice(0,8)}…` : ""}</div></td>
+                  <td className="p-2"><Badge variant={r.result === "success" ? "default" : "destructive"} className="text-[10px]">{r.result}</Badge></td>
+                  <td className="p-2 max-w-[260px]"><pre className="text-[10px] whitespace-pre-wrap break-words text-muted-foreground">{r.details ? JSON.stringify(r.details) : "—"}</pre></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   );
 }
