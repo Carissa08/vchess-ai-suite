@@ -170,7 +170,6 @@ function Analyze() {
   }
 
 
-  const usage = useFeatureUsage("analyze");
 
   return (
     <AppShell>
