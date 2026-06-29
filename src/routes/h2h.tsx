@@ -72,6 +72,10 @@ function H2HPage() {
 
   async function go() {
     if (!a.username || !b.username) { toast.error(lang==="id"?"Isi kedua username":"Fill both usernames"); return; }
+    if (!usage.unlimited) {
+      const r = await usage.consume();
+      if (!r.ok) { toast.error(lang==="id"?"Kuota H2H gratis habis. Upgrade untuk tanpa batas.":"Free H2H quota used. Upgrade for unlimited."); return; }
+    }
     setLoading(true); setPrediction("");
     try {
       await Promise.all([loadSide(a, setA), loadSide(b, setB)]);
