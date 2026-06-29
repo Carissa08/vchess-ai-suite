@@ -16,6 +16,8 @@ import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertT
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Chess } from "chess.js";
 import { AccuracyGlossary } from "@/components/AccuracyGlossary";
+import { useFeatureUsage } from "@/lib/feature-limits";
+import { UsageBadge } from "@/components/UsageBadge";
 
 export const Route = createFileRoute("/analyze")({
   component: Analyze,
