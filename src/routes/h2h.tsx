@@ -30,8 +30,10 @@ function H2HPage() {
   const { lang } = useI18n();
   const reviewFn = useServerFn(reviewGame);
   const { user } = useAuth();
-  const [a, setA] = useState<Side>({ username: "", platform: "chesscom" });
-  const [b, setB] = useState<Side>({ username: "", platform: "lichess" });
+  const search = Route.useSearch();
+  const usage = useFeatureUsage("h2h");
+  const [a, setA] = useState<Side>({ username: search.a || "", platform: "chesscom" });
+  const [b, setB] = useState<Side>({ username: search.b || "", platform: "lichess" });
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<string>("");
   const [myAccounts, setMyAccounts] = useState<{ platform: string; external_username: string }[]>([]);
@@ -42,6 +44,14 @@ function H2HPage() {
       setMyAccounts(data || []);
     });
   }, [user]);
+
+  useEffect(() => {
+    if ((search.a || search.b) && a.username && b.username && !loading && !a.insights) {
+      // auto-run when arriving from /nemesis with both prefilled
+      go();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.a, search.b]);
 
   function useMyAccount(target: "a" | "b") {
     const acct = myAccounts[0];
