@@ -16,6 +16,8 @@ import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertT
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Chess } from "chess.js";
 import { AccuracyGlossary } from "@/components/AccuracyGlossary";
+import { useFeatureUsage } from "@/lib/feature-limits";
+import { UsageBadge } from "@/components/UsageBadge";
 
 export const Route = createFileRoute("/analyze")({
   component: Analyze,
@@ -36,6 +38,7 @@ function Analyze() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
   const reviewFn = useServerFn(reviewGame);
+  const usage = useFeatureUsage("analyze");
   const [pgnText, setPgnText] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<ParseResult | null>(null);
@@ -67,6 +70,10 @@ function Analyze() {
   async function run() {
     const text = pgnText.trim();
     if (!text) { toast.error(lang === "id" ? "PGN kosong" : "PGN is empty"); return; }
+    if (!usage.unlimited) {
+      const r = await usage.consume();
+      if (!r.ok) { toast.error(lang === "id" ? "Kuota analisis gratis habis. Upgrade untuk tanpa batas." : "Free analyze quota used. Upgrade for unlimited."); return; }
+    }
     // Maybe it's a FEN, not a PGN
     if (!text.includes("\n") && text.split(/\s+/).length >= 4 && /\//.test(text)) {
       const v = validateFen(text);
@@ -163,12 +170,16 @@ function Analyze() {
   }
 
 
+
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
-        <header>
-          <h1 className="text-3xl sm:text-4xl font-bold">{t("an_title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("an_sub")}</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold">{t("an_title")}</h1>
+            <p className="text-muted-foreground mt-1">{t("an_sub")}</p>
+          </div>
+          <UsageBadge usage={usage} feature="Analisis" />
         </header>
 
         <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6">

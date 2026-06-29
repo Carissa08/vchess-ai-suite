@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { TierGuard } from "@/components/TierGuard";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
@@ -13,8 +13,16 @@ import { reviewGame } from "@/lib/ai.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useFeatureUsage } from "@/lib/feature-limits";
+import { UsageBadge } from "@/components/UsageBadge";
 
-export const Route = createFileRoute("/h2h")({ component: H2HPage });
+export const Route = createFileRoute("/h2h")({
+  component: H2HPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    a: typeof s.a === "string" ? s.a : undefined,
+    b: typeof s.b === "string" ? s.b : undefined,
+  }),
+});
 
 type Side = { username: string; platform: "chesscom" | "lichess"; stats?: PlatformStats; games?: RecentGame[]; insights?: Insights };
 
@@ -22,8 +30,10 @@ function H2HPage() {
   const { lang } = useI18n();
   const reviewFn = useServerFn(reviewGame);
   const { user } = useAuth();
-  const [a, setA] = useState<Side>({ username: "", platform: "chesscom" });
-  const [b, setB] = useState<Side>({ username: "", platform: "lichess" });
+  const search = Route.useSearch();
+  const usage = useFeatureUsage("h2h");
+  const [a, setA] = useState<Side>({ username: search.a || "", platform: "chesscom" });
+  const [b, setB] = useState<Side>({ username: search.b || "", platform: "lichess" });
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<string>("");
   const [myAccounts, setMyAccounts] = useState<{ platform: string; external_username: string }[]>([]);
@@ -34,6 +44,14 @@ function H2HPage() {
       setMyAccounts(data || []);
     });
   }, [user]);
+
+  useEffect(() => {
+    if ((search.a || search.b) && a.username && b.username && !loading && !a.insights) {
+      // auto-run when arriving from /nemesis with both prefilled
+      go();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.a, search.b]);
 
   function useMyAccount(target: "a" | "b") {
     const acct = myAccounts[0];
@@ -54,6 +72,10 @@ function H2HPage() {
 
   async function go() {
     if (!a.username || !b.username) { toast.error(lang==="id"?"Isi kedua username":"Fill both usernames"); return; }
+    if (!usage.unlimited) {
+      const r = await usage.consume();
+      if (!r.ok) { toast.error(lang==="id"?"Kuota H2H gratis habis. Upgrade untuk tanpa batas.":"Free H2H quota used. Upgrade for unlimited."); return; }
+    }
     setLoading(true); setPrediction("");
     try {
       await Promise.all([loadSide(a, setA), loadSide(b, setB)]);
@@ -89,11 +111,13 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
 
   return (
     <AppShell>
-      <TierGuard min="bronze" featureName="Head-to-Head">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
-        <header>
-          <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
-          <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
+            <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
+          </div>
+          <UsageBadge usage={usage} feature="H2H" />
         </header>
 
         {!myAccounts.length && (
@@ -154,7 +178,6 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
           </div>
         )}
       </div>
-      </TierGuard>
     </AppShell>
   );
 }

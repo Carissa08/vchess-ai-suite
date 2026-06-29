@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TwinRouteImport } from './routes/twin'
+import { Route as StudyRouteImport } from './routes/study'
 import { Route as StalkerRouteImport } from './routes/stalker'
+import { Route as SocialRouteImport } from './routes/social'
 import { Route as RedeemRouteImport } from './routes/redeem'
 import { Route as PuzzlesRouteImport } from './routes/puzzles'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -18,11 +20,16 @@ import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as NemesisRouteImport } from './routes/nemesis'
+import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as MatchRouteImport } from './routes/match'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as H2hRouteImport } from './routes/h2h'
+import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as FindRouteImport } from './routes/find'
+import { Route as FideImportRouteImport } from './routes/fide-import'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
@@ -35,9 +42,19 @@ const TwinRoute = TwinRouteImport.update({
   path: '/twin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudyRoute = StudyRouteImport.update({
+  id: '/study',
+  path: '/study',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StalkerRoute = StalkerRouteImport.update({
   id: '/stalker',
   path: '/stalker',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SocialRoute = SocialRouteImport.update({
+  id: '/social',
+  path: '/social',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RedeemRoute = RedeemRouteImport.update({
@@ -75,6 +92,21 @@ const NotificationsRoute = NotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NemesisRoute = NemesisRouteImport.update({
+  id: '/nemesis',
+  path: '/nemesis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchRoute = MatchRouteImport.update({
+  id: '/match',
+  path: '/match',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -95,9 +127,19 @@ const H2hRoute = H2hRouteImport.update({
   path: '/h2h',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FriendsRoute = FriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FindRoute = FindRouteImport.update({
   id: '/find',
   path: '/find',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FideImportRoute = FideImportRouteImport.update({
+  id: '/fide-import',
+  path: '/fide-import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachRoute = CoachRouteImport.update({
@@ -137,11 +179,16 @@ export interface FileRoutesByFullPath {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/fide-import': typeof FideImportRoute
   '/find': typeof FindRoute
+  '/friends': typeof FriendsRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/match': typeof MatchRoute
+  '/messages': typeof MessagesRoute
+  '/nemesis': typeof NemesisRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
@@ -149,7 +196,9 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/redeem': typeof RedeemRoute
+  '/social': typeof SocialRoute
   '/stalker': typeof StalkerRoute
+  '/study': typeof StudyRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -159,11 +208,16 @@ export interface FileRoutesByTo {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/fide-import': typeof FideImportRoute
   '/find': typeof FindRoute
+  '/friends': typeof FriendsRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/match': typeof MatchRoute
+  '/messages': typeof MessagesRoute
+  '/nemesis': typeof NemesisRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
@@ -171,7 +225,9 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/redeem': typeof RedeemRoute
+  '/social': typeof SocialRoute
   '/stalker': typeof StalkerRoute
+  '/study': typeof StudyRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -182,11 +238,16 @@ export interface FileRoutesById {
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
   '/coach': typeof CoachRoute
+  '/fide-import': typeof FideImportRoute
   '/find': typeof FindRoute
+  '/friends': typeof FriendsRoute
   '/h2h': typeof H2hRoute
   '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/match': typeof MatchRoute
+  '/messages': typeof MessagesRoute
+  '/nemesis': typeof NemesisRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/play': typeof PlayRoute
@@ -194,7 +255,9 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/puzzles': typeof PuzzlesRoute
   '/redeem': typeof RedeemRoute
+  '/social': typeof SocialRoute
   '/stalker': typeof StalkerRoute
+  '/study': typeof StudyRoute
   '/twin': typeof TwinRoute
   '/u/$username': typeof UUsernameRoute
 }
@@ -206,11 +269,16 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/fide-import'
     | '/find'
+    | '/friends'
     | '/h2h'
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/match'
+    | '/messages'
+    | '/nemesis'
     | '/notifications'
     | '/payment'
     | '/play'
@@ -218,7 +286,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/puzzles'
     | '/redeem'
+    | '/social'
     | '/stalker'
+    | '/study'
     | '/twin'
     | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
@@ -228,11 +298,16 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/fide-import'
     | '/find'
+    | '/friends'
     | '/h2h'
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/match'
+    | '/messages'
+    | '/nemesis'
     | '/notifications'
     | '/payment'
     | '/play'
@@ -240,7 +315,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/puzzles'
     | '/redeem'
+    | '/social'
     | '/stalker'
+    | '/study'
     | '/twin'
     | '/u/$username'
   id:
@@ -250,11 +327,16 @@ export interface FileRouteTypes {
     | '/analyze'
     | '/auth'
     | '/coach'
+    | '/fide-import'
     | '/find'
+    | '/friends'
     | '/h2h'
     | '/import'
     | '/insights'
     | '/leaderboard'
+    | '/match'
+    | '/messages'
+    | '/nemesis'
     | '/notifications'
     | '/payment'
     | '/play'
@@ -262,7 +344,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/puzzles'
     | '/redeem'
+    | '/social'
     | '/stalker'
+    | '/study'
     | '/twin'
     | '/u/$username'
   fileRoutesById: FileRoutesById
@@ -273,11 +357,16 @@ export interface RootRouteChildren {
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
   CoachRoute: typeof CoachRoute
+  FideImportRoute: typeof FideImportRoute
   FindRoute: typeof FindRoute
+  FriendsRoute: typeof FriendsRoute
   H2hRoute: typeof H2hRoute
   ImportRoute: typeof ImportRoute
   InsightsRoute: typeof InsightsRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  MatchRoute: typeof MatchRoute
+  MessagesRoute: typeof MessagesRoute
+  NemesisRoute: typeof NemesisRoute
   NotificationsRoute: typeof NotificationsRoute
   PaymentRoute: typeof PaymentRoute
   PlayRoute: typeof PlayRoute
@@ -285,7 +374,9 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   PuzzlesRoute: typeof PuzzlesRoute
   RedeemRoute: typeof RedeemRoute
+  SocialRoute: typeof SocialRoute
   StalkerRoute: typeof StalkerRoute
+  StudyRoute: typeof StudyRoute
   TwinRoute: typeof TwinRoute
   UUsernameRoute: typeof UUsernameRoute
 }
@@ -299,11 +390,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TwinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/study': {
+      id: '/study'
+      path: '/study'
+      fullPath: '/study'
+      preLoaderRoute: typeof StudyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stalker': {
       id: '/stalker'
       path: '/stalker'
       fullPath: '/stalker'
       preLoaderRoute: typeof StalkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/social': {
+      id: '/social'
+      path: '/social'
+      fullPath: '/social'
+      preLoaderRoute: typeof SocialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/redeem': {
@@ -355,6 +460,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nemesis': {
+      id: '/nemesis'
+      path: '/nemesis'
+      fullPath: '/nemesis'
+      preLoaderRoute: typeof NemesisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/match': {
+      id: '/match'
+      path: '/match'
+      fullPath: '/match'
+      preLoaderRoute: typeof MatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboard': {
       id: '/leaderboard'
       path: '/leaderboard'
@@ -383,11 +509,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof H2hRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/friends': {
+      id: '/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/find': {
       id: '/find'
       path: '/find'
       fullPath: '/find'
       preLoaderRoute: typeof FindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fide-import': {
+      id: '/fide-import'
+      path: '/fide-import'
+      fullPath: '/fide-import'
+      preLoaderRoute: typeof FideImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coach': {
@@ -441,11 +581,16 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
   CoachRoute: CoachRoute,
+  FideImportRoute: FideImportRoute,
   FindRoute: FindRoute,
+  FriendsRoute: FriendsRoute,
   H2hRoute: H2hRoute,
   ImportRoute: ImportRoute,
   InsightsRoute: InsightsRoute,
   LeaderboardRoute: LeaderboardRoute,
+  MatchRoute: MatchRoute,
+  MessagesRoute: MessagesRoute,
+  NemesisRoute: NemesisRoute,
   NotificationsRoute: NotificationsRoute,
   PaymentRoute: PaymentRoute,
   PlayRoute: PlayRoute,
@@ -453,20 +598,12 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   PuzzlesRoute: PuzzlesRoute,
   RedeemRoute: RedeemRoute,
+  SocialRoute: SocialRoute,
   StalkerRoute: StalkerRoute,
+  StudyRoute: StudyRoute,
   TwinRoute: TwinRoute,
   UUsernameRoute: UUsernameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
