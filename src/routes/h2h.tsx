@@ -13,8 +13,16 @@ import { reviewGame } from "@/lib/ai.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useFeatureUsage } from "@/lib/feature-limits";
+import { UsageBadge } from "@/components/UsageBadge";
 
-export const Route = createFileRoute("/h2h")({ component: H2HPage });
+export const Route = createFileRoute("/h2h")({
+  component: H2HPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    a: typeof s.a === "string" ? s.a : undefined,
+    b: typeof s.b === "string" ? s.b : undefined,
+  }),
+});
 
 type Side = { username: string; platform: "chesscom" | "lichess"; stats?: PlatformStats; games?: RecentGame[]; insights?: Insights };
 
