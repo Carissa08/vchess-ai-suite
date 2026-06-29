@@ -38,6 +38,7 @@ function Analyze() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
   const reviewFn = useServerFn(reviewGame);
+  const usage = useFeatureUsage("analyze");
   const [pgnText, setPgnText] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<ParseResult | null>(null);
