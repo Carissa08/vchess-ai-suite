@@ -165,12 +165,17 @@ function Analyze() {
   }
 
 
+  const usage = useFeatureUsage("analyze");
+
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
-        <header>
-          <h1 className="text-3xl sm:text-4xl font-bold">{t("an_title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("an_sub")}</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold">{t("an_title")}</h1>
+            <p className="text-muted-foreground mt-1">{t("an_sub")}</p>
+          </div>
+          <UsageBadge usage={usage} feature="Analisis" />
         </header>
 
         <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6">
