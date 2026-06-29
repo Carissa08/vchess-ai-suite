@@ -128,6 +128,138 @@ export type Database = {
         }
         Relationships: []
       }
+      direct_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
+      feature_usage: {
+        Row: {
+          created_at: string
+          feature: string
+          id: string
+          last_used_at: string | null
+          updated_at: string
+          used_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feature: string
+          id?: string
+          last_used_at?: string | null
+          updated_at?: string
+          used_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feature?: string
+          id?: string
+          last_used_at?: string | null
+          updated_at?: string
+          used_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      fide_games: {
+        Row: {
+          black_name: string
+          black_rating: number | null
+          created_at: string
+          id: string
+          pgn: string | null
+          played_on: string | null
+          result: string
+          source: string | null
+          time_class: string | null
+          tournament: string | null
+          user_id: string
+          white_name: string
+          white_rating: number | null
+        }
+        Insert: {
+          black_name: string
+          black_rating?: number | null
+          created_at?: string
+          id?: string
+          pgn?: string | null
+          played_on?: string | null
+          result: string
+          source?: string | null
+          time_class?: string | null
+          tournament?: string | null
+          user_id: string
+          white_name: string
+          white_rating?: number | null
+        }
+        Update: {
+          black_name?: string
+          black_rating?: number | null
+          created_at?: string
+          id?: string
+          pgn?: string | null
+          played_on?: string | null
+          result?: string
+          source?: string | null
+          time_class?: string | null
+          tournament?: string | null
+          user_id?: string
+          white_name?: string
+          white_rating?: number | null
+        }
+        Relationships: []
+      }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       leaderboard_entries: {
         Row: {
           category: string
@@ -159,6 +291,39 @@ export type Database = {
           rating?: number | null
           score?: number
           streak?: number
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      matchmaking_queue: {
+        Row: {
+          expires_at: string
+          id: string
+          joined_at: string
+          matched_with: string | null
+          rating_target: number
+          time_mode: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          expires_at?: string
+          id?: string
+          joined_at?: string
+          matched_with?: string | null
+          rating_target: number
+          time_mode: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          expires_at?: string
+          id?: string
+          joined_at?: string
+          matched_with?: string | null
+          rating_target?: number
+          time_mode?: string
           user_id?: string
           username?: string
         }
@@ -445,6 +610,94 @@ export type Database = {
           source?: string | null
           user_id?: string
           white?: string | null
+        }
+        Relationships: []
+      }
+      social_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "social_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "social_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_posts: {
+        Row: {
+          body: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          media_kind: string | null
+          media_url: string | null
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          media_kind?: string | null
+          media_url?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          media_kind?: string | null
+          media_url?: string | null
+          user_id?: string
         }
         Relationships: []
       }
