@@ -69,6 +69,10 @@ function Analyze() {
   async function run() {
     const text = pgnText.trim();
     if (!text) { toast.error(lang === "id" ? "PGN kosong" : "PGN is empty"); return; }
+    if (!usage.unlimited) {
+      const r = await usage.consume();
+      if (!r.ok) { toast.error(lang === "id" ? "Kuota analisis gratis habis. Upgrade untuk tanpa batas." : "Free analyze quota used. Upgrade for unlimited."); return; }
+    }
     // Maybe it's a FEN, not a PGN
     if (!text.includes("\n") && text.split(/\s+/).length >= 4 && /\//.test(text)) {
       const v = validateFen(text);
