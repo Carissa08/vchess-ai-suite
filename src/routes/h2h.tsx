@@ -178,7 +178,6 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
           </div>
         )}
       </div>
-      </TierGuard>
     </AppShell>
   );
 }
