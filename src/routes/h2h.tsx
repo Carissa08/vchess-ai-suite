@@ -111,11 +111,13 @@ Write a concise matchup prediction in ${lang === "id" ? "Bahasa Indonesia" : "En
 
   return (
     <AppShell>
-      <TierGuard min="bronze" featureName="Head-to-Head">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-6">
-        <header>
-          <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
-          <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-2"><Swords className="size-7 text-[var(--violet)]" /> Head-to-Head</h1>
+            <p className="text-muted-foreground mt-1">{lang==="id"?"Bandingkan dua pemain Chess.com/Lichess: opening, taktik, time pressure, dan prediksi matchup.":"Compare two Chess.com/Lichess players: openings, tactics, time pressure, matchup prediction."}</p>
+          </div>
+          <UsageBadge usage={usage} feature="H2H" />
         </header>
 
         {!myAccounts.length && (
