@@ -9,16 +9,16 @@ import { supabase } from "@/integrations/supabase/client";
 
 const NAV = [
   { to: "/analyze", key: "nav_analyze" as const },
-  { to: "/play", key: "nav_play" as const },
+  { to: "/match", key: "nav_match" as const },
   { to: "/puzzles", key: "nav_puzzles" as const },
-  { to: "/leaderboard", key: "nav_leaderboard" as const },
-  { to: "/twin", key: "nav_twin" as const },
+  { to: "/study", key: "nav_study" as const },
   { to: "/h2h", key: "nav_h2h" as const },
+  { to: "/nemesis", key: "nav_nemesis" as const },
   { to: "/insights", key: "nav_insights" as const },
   { to: "/coach", key: "nav_coach" as const },
-  { to: "/import", key: "nav_import" as const },
   { to: "/stalker", key: "nav_stalker" as const },
-  { to: "/find", key: "nav_find" as const },
+  { to: "/social", key: "nav_social" as const },
+  { to: "/friends", key: "nav_friends" as const },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
