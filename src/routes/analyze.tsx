@@ -18,10 +18,11 @@ import { Chess } from "chess.js";
 import { AccuracyGlossary } from "@/components/AccuracyGlossary";
 import { useFeatureUsage } from "@/lib/feature-limits";
 import { UsageBadge } from "@/components/UsageBadge";
+import { z } from "zod";
 
 export const Route = createFileRoute("/analyze")({
   component: Analyze,
-  validateSearch: (s: Record<string, unknown>) => ({ id: (s.id as string) || undefined }),
+  validateSearch: z.object({ id: z.string().optional() }),
 });
 
 const CLASS_COLOR: Record<MoveClass, string> = {
