@@ -114,8 +114,21 @@ export function computeStalker(games: RecentGame[], myUsername: string): Stalker
     const n = v.wins + v.losses + v.draws;
     return { name, count: n, winRate: n ? v.wins / n : 0 };
   });
-  const topOpenings = [...openingsArr].sort((a, b) => b.count - a.count).slice(0, 5);
-  const weakestOpenings = [...openingsArr].filter(o => o.count >= 2).sort((a, b) => a.winRate - b.winRate).slice(0, 5);
+
+  // Top Repertoire: prioritize openings with both high volume and high winrate.
+  // Openings with 0% winrate are excluded when any other opening exists.
+  const nonZeroOpenings = openingsArr.filter(o => o.winRate > 0);
+  const topCandidates = nonZeroOpenings.length > 0 ? nonZeroOpenings : openingsArr;
+  const topOpenings = [...topCandidates]
+    .sort((a, b) => b.count - a.count || b.winRate - a.winRate)
+    .slice(0, 5);
+
+  // Opening Weakness: lowest winrate openings that are NOT already in Top Repertoire.
+  const topOpeningNames = new Set(topOpenings.map(o => o.name));
+  const weakestOpenings = [...openingsArr]
+    .filter(o => o.count >= 2 && o.winRate < 0.5 && !topOpeningNames.has(o.name))
+    .sort((a, b) => a.winRate - b.winRate)
+    .slice(0, 5);
   const trapsUsed = [...openingsArr].filter(o => o.count >= 2 && o.winRate >= 0.6).sort((a,b)=>b.winRate-a.winRate).slice(0,4);
   const fallsInto = [...openingsArr].filter(o => o.count >= 2 && o.winRate <= 0.4).sort((a,b)=>a.winRate-b.winRate).slice(0,4);
 
