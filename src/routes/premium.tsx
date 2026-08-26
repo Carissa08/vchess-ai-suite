@@ -89,7 +89,7 @@ function PremiumPage() {
                 ) : isCurrent && isPremium ? (
                   <Button variant="secondary" className="w-full" disabled><Sparkles className="size-4" /> Aktif</Button>
                 ) : (
-                  <Button onClick={() => goPay(t)} className="w-full">Upgrade {b.label}</Button>
+                  <Button onClick={() => goPay(t as PaidTier)} className="w-full">Upgrade {b.label}</Button>
                 )}
               </Card>
             );
