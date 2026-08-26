@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/premium")({ component: PremiumPage });
 
 type Prices = Record<Tier, { monthly: number; yearly: number }>;
+type PaidTier = Exclude<Tier, "free">;
 
 const FEATURES: Record<Tier, string[]> = {
   free: ["Main online tanpa batas", "20 puzzle / hari", "20 AI Bot", "1 AI Review / hari", "Stockfish dasar", "Iklan"],
@@ -32,7 +33,7 @@ function PremiumPage() {
     fetchAdminSettings().then(s => setPrices((s.prices as Prices) ?? null));
   }, []);
 
-  const goPay = (tier: Tier) => nav({ to: "/payment", search: { tier, cycle } });
+  const goPay = (tier: PaidTier) => nav({ to: "/payment", search: { tier, cycle } });
 
   const tiers: Tier[] = ["free", "bronze", "gold", "diamond", "family"];
 
