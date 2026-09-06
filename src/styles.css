@@ -142,3 +142,6 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--cyan) 30%, transparent); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--cyan) 60%, transparent); }
+
+/* Hide Lovable badge globally */
+#lovable-badge { display: none !important; }
