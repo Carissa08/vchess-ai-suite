@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Loader2, Pause, Play, RotateCcw, Swords, Timer, Trophy } from "lucide-react";
 import { toast } from "sonner";
+import { detectOpening, formatOpening } from "@/lib/chess/openings";
 import { ReplayActions } from "@/components/ReplayActions";
 import { submitLeaderboard, type LbCategory } from "@/lib/chess/leaderboard";
 import { useAuth } from "@/lib/auth";
@@ -181,6 +182,9 @@ function PlayPage() {
     })();
   }, [over, user, mode.id, history.length, playerColor, botRating, opening, submittedOver, lang]);
 
+  const detected = useMemo(() => detectOpening(history), [history]);
+  const inBook = detected ? detected.ply === history.length : false;
+
   const movePairs = useMemo(() => {
     const out: { num: number; w?: string; b?: string }[] = [];
     history.forEach((m, i) => {
@@ -270,7 +274,15 @@ function PlayPage() {
                 ) : (
                   <div className="text-sm">{lang==="id"?"Giliran:":"Turn:"} <span className="font-bold">{chess.turn() === playerColor ? (lang==="id"?"Anda":"You") : "Bot"}</span></div>
                 )}
-                <div className="text-xs text-muted-foreground mt-1 font-mono">{BOT_OPENINGS[opening].name} · book ply {bookPlyRef.current}/{BOT_OPENINGS[opening].line.length}</div>
+                <div className="mt-3 border-t border-border pt-3">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                    {lang==="id"?"Pembukaan":"Opening"}
+                    {detected && <span className="font-mono text-[var(--cyan)]">{detected.eco}</span>}
+                    {detected && !inBook && <span className="normal-case tracking-normal">· {lang==="id"?"keluar buku":"out of book"}</span>}
+                  </div>
+                  <div className="text-sm font-semibold mt-0.5">{detected ? formatOpening(detected) : <span className="text-muted-foreground font-normal">—</span>}</div>
+                </div>
+                <div className="text-xs text-muted-foreground mt-2 font-mono">{lang==="id"?"Repertoire bot":"Bot repertoire"}: {BOT_OPENINGS[opening].name} · book ply {bookPlyRef.current}/{BOT_OPENINGS[opening].line.length}</div>
                 <div className="mt-3"><ReplayActions
                   meta={{ event: `VchessAI Play · ${mode.label}`, white: playerColor === "w" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, black: playerColor === "b" ? (user?.email?.split("@")[0] || "You") : `Bot ${botRating}`, result: over ? (/(White wins|Putih menang)/.test(over) ? "1-0" : /(Black wins|Hitam menang)/.test(over) ? "0-1" : "1/2-1/2") : "*" }}
                   moves={history}
