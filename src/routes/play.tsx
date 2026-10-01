@@ -97,12 +97,15 @@ function PlayPage() {
       }
       setThinking(true);
       try {
+        const fenAtStart = chess.fen();
         const sf = await getEngine();
         sf.setRating(botRating);
         // Movetime scales with time control
-        const mt = Math.min(2500, Math.max(200, Math.floor(mode.base * 8)));
+        const mt = mode.base <= 60 ? 400 : mode.base <= 180 ? 800 : 1500;
         const uci = await sf.bestMove(chess.fen(), { movetime: mt });
-        if (cancelled || !uci) return;
+        if (cancelled) return;
+        if (!uci) throw new Error("No move from engine");
+        if (chess.fen() !== fenAtStart) return;
         const mv = tryUci(chess, uci);
         if (mv) applyAfterMove(mv.san);
       } catch (e: any) {

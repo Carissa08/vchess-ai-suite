@@ -22,6 +22,8 @@ export type EvalInfo = {
 class Engine {
   private worker: Worker;
   private ready = false;
+  private initing: Promise<void> | null = null;
+  private busy: Promise<unknown> = Promise.resolve();
   private listeners: ((line: string) => void)[] = [];
 
   constructor() {
@@ -61,14 +63,21 @@ class Engine {
 
   async init() {
     if (this.ready) return;
-    // Wait for engine ready signal
-    await this.waitFor((l) => l.includes("ENGINE_READY") || l.includes("ENGINE_UNAVAILABLE"), 12000);
+    if (this.initing) return this.initing;
+    this.initing = (async () => {
+    // Engine script loads from CDN; resend "uci" until it answers (handles slow loads).
+    const ok = this.waitFor((l) => l.startsWith("uciok") || l.includes("ENGINE_LOAD_FAILED"), 30000);
     this.send("uci");
-    await this.waitFor((l) => l.startsWith("uciok"), 10000);
+    const iv = setInterval(() => this.send("uci"), 1500);
+    let first: string;
+    try { first = await ok; } finally { clearInterval(iv); }
+    if (first.includes("ENGINE_LOAD_FAILED")) throw new Error("Engine failed to load");
     this.send("setoption name Hash value 16");
     this.send("isready");
     await this.waitFor((l) => l.startsWith("readyok"), 10000);
     this.ready = true;
+    })();
+    try { await this.initing; } finally { this.initing = null; }
   }
 
   setSkill(level: number) {
@@ -78,9 +87,9 @@ class Engine {
 
   /** Set approximate UCI_Elo (1320-3190 if supported). Falls back to skill. */
   setRating(elo: number) {
-    const e = Math.max(800, Math.min(3000, Math.round(elo)));
-    this.send("setoption name UCI_LimitStrength value true");
-    this.send(`setoption name UCI_Elo value ${e}`);
+    const e = Math.max(400, Math.min(3000, Math.round(elo)));
+    // Map Elo 400..3000 to Skill Level 0..20
+    this.setSkill(((e - 400) / 2600) * 20);
   }
 
   async evaluate(fen: string, opts: { depth?: number; movetime?: number; multipv?: number; onInfo?: (info: EvalInfo) => void } = {}): Promise<EvalInfo> {
@@ -113,13 +122,21 @@ class Engine {
 
   async bestMove(fen: string, opts: { movetime?: number; depth?: number } = {}): Promise<string | null> {
     await this.init();
-    this.send("ucinewgame");
-    this.send(`position fen ${fen}`);
-    const goCmd = opts.movetime ? `go movetime ${opts.movetime}` : `go depth ${opts.depth ?? 10}`;
-    this.send(goCmd);
-    const line = await this.waitFor((l) => l.startsWith("bestmove"), 60000);
-    const mv = line.split(" ")[1];
-    return mv && mv !== "(none)" ? mv : null;
+    const run = async () => {
+      this.send("isready");
+      await this.waitFor((l) => l.startsWith("readyok"), 10000);
+      this.send(`position fen ${fen}`);
+      const goCmd = opts.movetime ? `go movetime ${opts.movetime}` : `go depth ${opts.depth ?? 10}`;
+      const limit = (opts.movetime ?? 5000) + 20000;
+      const p = this.waitFor((l) => l.startsWith("bestmove"), limit);
+      this.send(goCmd);
+      const line = await p;
+      const mv = line.split(" ")[1];
+      return mv && mv !== "(none)" ? mv : null;
+    };
+    const next = this.busy.catch(() => {}).then(run);
+    this.busy = next;
+    return next;
   }
 
   dispose() {
