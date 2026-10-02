@@ -183,7 +183,7 @@ function PlayPage() {
   }, [over, user, mode.id, history.length, playerColor, botRating, opening, submittedOver, lang]);
 
   const detected = useMemo(() => detectOpening(history), [history]);
-  const inBook = detected ? detected.ply === history.length : false;
+  const inBook = detected?.inBook ?? false;
 
   const movePairs = useMemo(() => {
     const out: { num: number; w?: string; b?: string }[] = [];
@@ -278,7 +278,7 @@ function PlayPage() {
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                     {lang==="id"?"Pembukaan":"Opening"}
                     {detected && <span className="font-mono text-[var(--cyan)]">{detected.eco}</span>}
-                    {detected && !inBook && <span className="normal-case tracking-normal">· {lang==="id"?"keluar buku":"out of book"}</span>}
+                    {detected && !inBook && <span className="normal-case tracking-normal text-[var(--magenta)]">· Out of book</span>}
                   </div>
                   <div className="text-sm font-semibold mt-0.5">{detected ? formatOpening(detected) : <span className="text-muted-foreground font-normal">—</span>}</div>
                 </div>
