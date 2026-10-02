@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 
 export type MoveClass =
-  | "brilliant" | "great" | "best" | "book" | "inaccuracy" | "mistake" | "blunder";
+  | "brilliant" | "great" | "best" | "excellent" | "good" | "book" | "inaccuracy" | "mistake" | "blunder";
 
 export type AnalyzedMove = {
   ply: number;
@@ -14,6 +14,15 @@ export type AnalyzedMove = {
   capture: boolean;
   check: boolean;
   comment?: string;
+  /** Set once the engine review has classified this move. */
+  reviewed?: boolean;
+  evalBefore?: number;
+  cpl?: number;
+  winLoss?: number;
+  accuracy?: number;
+  bestSan?: string;
+  isBest?: boolean;
+  explanation?: string;
 };
 
 export type ParseResult = {
