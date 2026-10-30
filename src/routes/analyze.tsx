@@ -279,7 +279,7 @@ function Analyze() {
                     <div className="grid grid-cols-2 gap-3">
                       {(["w", "b"] as const).map((c) => (
                         <div key={c} className="rounded border border-border p-3">
-                          <div className="text-xs text-muted-foreground">{c === "w" ? (result.headers.White || (lang === "id" ? "Putih" : "White")) : (result.headers.Black || (lang === "id" ? "Hitam" : "Black"))}</div>
+                          <div className="text-xs text-muted-foreground">{c === "w" ? ((result.headers.White && result.headers.White !== "?" ? result.headers.White : "") || (lang === "id" ? "Putih" : "White")) : ((result.headers.Black && result.headers.Black !== "?" ? result.headers.Black : "") || (lang === "id" ? "Hitam" : "Black"))}</div>
                           <div className="text-2xl font-bold font-mono">{summary.accuracy[c]}%</div>
                           <div className="mt-1 space-y-0.5 text-xs font-mono">
                             {(Object.keys(CLASS_META) as MoveClass[]).map((k) => (summary.counts[c][k] ? (
