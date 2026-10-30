@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Upload, Save, Sparkles, ChevronLeft, ChevronRight, Loader2, Cpu, AlertTriangle, BookOpen } from "lucide-react";
 import { getEngine, disposeEngine } from "@/lib/chess/stockfish";
 import { Chess } from "chess.js";
+import { reviewMoves, type ReviewSummary } from "@/lib/chess/review";
 import { AccuracyGlossary } from "@/components/AccuracyGlossary";
 import { useFeatureUsage } from "@/lib/feature-limits";
 import { UsageBadge } from "@/components/UsageBadge";
@@ -25,10 +26,25 @@ export const Route = createFileRoute("/analyze")({
   validateSearch: z.object({ id: z.string().optional() }),
 });
 
+const CLASS_META: Record<MoveClass, { icon: string; id: string; en: string }> = {
+  brilliant: { icon: "!!", id: "Brilian", en: "Brilliant" },
+  great: { icon: "!", id: "Hebat", en: "Great" },
+  best: { icon: "★", id: "Terbaik", en: "Best" },
+  excellent: { icon: "✓+", id: "Sangat Baik", en: "Excellent" },
+  good: { icon: "✓", id: "Baik", en: "Good" },
+  book: { icon: "B", id: "Buku", en: "Book" },
+  inaccuracy: { icon: "?!", id: "Tidak Akurat", en: "Inaccuracy" },
+  mistake: { icon: "?", id: "Kesalahan", en: "Mistake" },
+  blunder: { icon: "??", id: "Blunder", en: "Blunder" },
+};
+const fmtEval = (cp?: number) => cp == null ? "–" : Math.abs(cp) >= 90000 ? (cp > 0 ? "+M" : "-M") : `${cp >= 0 ? "+" : ""}${(cp / 100).toFixed(1)}`;
+
 const CLASS_COLOR: Record<MoveClass, string> = {
   brilliant: "text-[var(--cyan)]",
   great: "text-[var(--cyan)]",
   best: "text-[var(--success)]",
+  excellent: "text-[var(--success)]",
+  good: "text-[var(--success)]",
   book: "text-muted-foreground",
   inaccuracy: "text-[var(--warning)]",
   mistake: "text-[var(--magenta)]",
@@ -48,6 +64,7 @@ function Analyze() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [refining, setRefining] = useState(false);
   const [refineProgress, setRefineProgress] = useState<{ done: number; total: number; depth: number } | null>(null);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
   const { id: savedId } = Route.useSearch();
 
   useEffect(() => () => disposeEngine(), []);
@@ -103,11 +120,13 @@ function Analyze() {
         toast.warning(parsed.warnings[0]);
       }
       if (parsed.moves.length === 0) return;
+      const reviewed = await refineWithStockfish(parsed);
+      if (!reviewed) return;
       const r = await reviewFn({
         data: {
           pgn: pgnText,
           language: lang,
-          classifications: parsed.moves.slice(0, 100).map((m: AnalyzedMove) => ({
+          classifications: reviewed.slice(0, 100).map((m: AnalyzedMove) => ({
             ply: m.ply, san: m.san, classification: m.classification, evalDelta: Math.round(m.evalDelta),
           })),
         },
@@ -142,35 +161,28 @@ function Analyze() {
     f.text().then(setPgnText);
   }
 
-  async function refineWithStockfish() {
-    if (!result) return;
-    setRefining(true);
-    setRefineProgress({ done: 0, total: result.moves.length, depth: 12 });
+  async function refineWithStockfish(base?: ParseResult): Promise<AnalyzedMove[] | null> {
+    const src = base ?? result;
+    if (!src || src.moves.length === 0) return null;
+    setRefining(true); setSummary(null);
+    setRefineProgress({ done: 0, total: src.moves.length, depth: 0 });
     try {
-      const sf = await getEngine();
-      const updated = [...result.moves];
-      let prevWhite = 0;
-      for (let i = 0; i < updated.length; i++) {
-        const m = updated[i];
-        const info = await sf.evaluate(m.fen, { depth: 12 });
-        const scoreWhite = info.scoreWhiteCp;
-        m.evalCp = scoreWhite;
-        const deltaWhite = scoreWhite - prevWhite;
-        m.evalDelta = m.color === "w" ? deltaWhite : -deltaWhite;
-        // Reclassify with engine deltas (in centipawns)
-        const d = m.evalDelta;
-        m.classification = d <= -300 ? "blunder" : d <= -150 ? "mistake" : d <= -50 ? "inaccuracy" : d >= 200 && (m.capture || m.check) ? "brilliant" : d >= 100 ? "great" : d >= 0 ? "best" : "book";
-        prevWhite = scoreWhite;
-        setRefineProgress({ done: i + 1, total: updated.length, depth: 12 });
-        setResult({ ...result, moves: [...updated] });
-      }
-      toast.success(lang === "id" ? "Engine selesai" : "Engine done");
+      const { moves, summary } = await reviewMoves(src.moves, {
+        startFen: src.headers.FEN, lang: lang as "id" | "en",
+        onProgress: (done, total, mv) => {
+          setRefineProgress({ done, total, depth: 0 });
+          setResult({ ...src, moves: [...mv] });
+        },
+      });
+      setResult({ ...src, moves });
+      setSummary(summary);
+      toast.success(lang === "id" ? "Analisis engine selesai" : "Engine review done");
+      return moves;
     } catch (e: any) {
       toast.error(e?.message || "Engine error");
+      return null;
     } finally { setRefining(false); }
   }
-
-
 
   return (
     <AppShell>
@@ -203,8 +215,8 @@ function Analyze() {
                 <Button variant="outline" onClick={save}><Save className="size-4" /> {t("an_save")}</Button>
               )}
               {result && (
-                <Button variant="outline" onClick={refineWithStockfish} disabled={refining}>
-                  {refining ? <><Loader2 className="size-4 animate-spin" /> Stockfish {refineProgress ? `${refineProgress.done}/${refineProgress.total}` : ""}</> : <><Cpu className="size-4" /> {lang === "id" ? "Refine dgn Stockfish" : "Refine with Stockfish"}</>}
+                <Button variant="outline" onClick={() => refineWithStockfish()} disabled={refining}>
+                  {refining ? <><Loader2 className="size-4 animate-spin" /> Stockfish {refineProgress ? `${refineProgress.done}/${refineProgress.total}` : ""}</> : <><Cpu className="size-4" /> {lang === "id" ? "Analisis ulang" : "Re-analyze"}</>}
                 </Button>
               )}
             </div>
@@ -240,21 +252,72 @@ function Analyze() {
                       <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("an_eval")}</div>
                       <EvalChart moves={result.moves} activePly={active?.ply} onSelect={(p) => setActiveIdx(p - 1)} />
                     </div>
-                    <SummaryBar moves={result.moves} />
+                    {summary && <SummaryBar moves={result.moves} />}
                   </div>
                 </div>
 
+                {active?.reviewed && (
+                  <div className="glass p-4 space-y-1">
+                    <div className={`text-lg font-bold ${CLASS_COLOR[active.classification]}`}>
+                      {CLASS_META[active.classification].icon} {lang === "id" ? CLASS_META[active.classification].id : CLASS_META[active.classification].en}
+                      <span className="ml-2 font-mono text-foreground">{Math.ceil(active.ply / 2)}{active.color === "w" ? ". " : "… "}{active.san}</span>
+                    </div>
+                    <div className="text-sm font-mono text-muted-foreground">
+                      {lang === "id" ? "Evaluasi" : "Evaluation"}: {fmtEval(active.evalBefore)} → {fmtEval(active.evalCp)}
+                      {" · "}CPL {active.cpl} · {lang === "id" ? "Akurasi" : "Accuracy"} {active.accuracy}%
+                    </div>
+                    {!active.isBest && active.bestSan && active.classification !== "book" && (
+                      <div className="text-sm">{lang === "id" ? "Langkah terbaik" : "Best move"}: <span className="font-mono font-semibold text-[var(--success)]">{active.bestSan}</span></div>
+                    )}
+                    {active.explanation && <div className="text-sm text-muted-foreground">{active.explanation}</div>}
+                  </div>
+                )}
+
+                {summary && (
+                  <div className="glass p-4 space-y-3">
+                    <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Game Review</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {(["w", "b"] as const).map((c) => (
+                        <div key={c} className="rounded border border-border p-3">
+                          <div className="text-xs text-muted-foreground">{c === "w" ? ((result.headers.White && result.headers.White !== "?" ? result.headers.White : "") || (lang === "id" ? "Putih" : "White")) : ((result.headers.Black && result.headers.Black !== "?" ? result.headers.Black : "") || (lang === "id" ? "Hitam" : "Black"))}</div>
+                          <div className="text-2xl font-bold font-mono">{summary.accuracy[c]}%</div>
+                          <div className="mt-1 space-y-0.5 text-xs font-mono">
+                            {(Object.keys(CLASS_META) as MoveClass[]).map((k) => (summary.counts[c][k] ? (
+                              <div key={k} className={`flex justify-between ${CLASS_COLOR[k]}`}><span>{lang === "id" ? CLASS_META[k].id : CLASS_META[k].en}</span><span>{summary.counts[c][k]}</span></div>
+                            ) : null))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {summary.keyMoments.length > 0 && (
+                      <div>
+                        <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{lang === "id" ? "Momen Kunci" : "Key Moments"}</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {summary.keyMoments.map((i) => { const m = result.moves[i]; return (
+                            <button key={i} onClick={() => setActiveIdx(i)} className={`text-xs font-mono px-2 py-1 rounded border border-border ${CLASS_COLOR[m.classification]}`}>
+                              {Math.ceil(m.ply / 2)}{m.color === "w" ? "." : "…"} {m.san} {CLASS_META[m.classification].icon}
+                            </button>); })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="glass p-4">
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{t("an_moves")}</div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1 max-h-64 overflow-auto font-mono text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-80 overflow-auto font-mono text-xs">
                     {result.moves.map((m, i) => (
                       <button
                         key={m.ply}
                         onClick={() => setActiveIdx(i)}
-                        className={`text-left px-2 py-1 rounded hover:bg-secondary/60 ${i === activeIdx ? "bg-secondary" : ""}`}
+                        className={`flex items-center gap-2 text-left px-2 py-1 rounded hover:bg-secondary/60 ${i === activeIdx ? "bg-secondary" : ""}`}
                       >
-                        <span className="text-muted-foreground">{Math.ceil(m.ply / 2)}{m.color === "w" ? "." : "…"}</span>{" "}
-                        <span className={CLASS_COLOR[m.classification]}>{m.san}</span>
+                        <span className="text-muted-foreground w-8">{Math.ceil(m.ply / 2)}{m.color === "w" ? "." : "…"}</span>
+                        <span className="w-14 font-semibold">{m.san}</span>
+                        {m.reviewed ? (
+                          <span className={`${CLASS_COLOR[m.classification]} flex-1`}>{CLASS_META[m.classification].icon} {lang === "id" ? CLASS_META[m.classification].id : CLASS_META[m.classification].en}</span>
+                        ) : <span className="flex-1 text-muted-foreground">{refining ? "…" : ""}</span>}
+                        {m.reviewed && <span className="text-muted-foreground">{fmtEval(m.evalCp)}</span>}
                       </button>
                     ))}
                   </div>
@@ -305,7 +368,7 @@ function countByClass(moves: AnalyzedMove[]) {
 
 function SummaryBar({ moves }: { moves: AnalyzedMove[] }) {
   const counts = countByClass(moves);
-  const order: MoveClass[] = ["brilliant", "great", "best", "book", "inaccuracy", "mistake", "blunder"];
+  const order: MoveClass[] = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "blunder"];
   return (
     <div className="flex flex-wrap gap-1.5 text-xs font-mono">
       {order.map((c) => (
